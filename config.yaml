@@ -1,0 +1,60 @@
+# All project settings live here, so nothing is hidden inside the code.
+
+app:
+  port: 8010               # change this if another program already uses it
+
+data:
+  images: data/plantvillage/raw/color
+  leaf_map: data/plantvillage/leaf-map.json
+  splits: data/splits.csv
+  seed: 42
+
+model:
+  lab_checkpoint: models/efficientnet_b3_lab.pt   # after training on lab photos
+  checkpoint: models/efficientnet_b3.pt           # after field practice, used by the app
+  onnx: models/efficientnet_b3_int8.onnx
+  image_size: 300
+  dropout: 0.3
+
+train:
+  epochs: 5
+  batch_size: 8            # 8 fits a 16 GB Mac. Use 32 on a Colab T4 GPU.
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  label_smoothing: 0.05
+  workers: 3
+
+field:                     # second training step, on real farm photos
+  images: data/plantdoc
+  splits: data/field_splits.csv
+  epochs: 5
+  repeat: 4                # each field photo is seen 4 times per epoch, changed a little each time
+  lab_photos_per_class: 200
+  learning_rate: 0.0001
+
+gate:
+  threshold: 0.70          # below this: no advice, suggest an expert
+
+rag:
+  folder: knowledge_base
+  database: data/chroma
+  embedding_model: sentence-transformers/all-MiniLM-L6-v2
+  top_k: 4
+
+# Tried from top to bottom. If one fails, the next one is used.
+# If all fail, the app shows the pre-written advice.
+llm:
+  timeout_seconds: 40
+  providers:
+    - name: OpenRouter
+      url: https://openrouter.ai/api/v1/chat/completions
+      model: google/gemma-4-31b-it:free
+      key: OPENROUTER_API_KEY
+    - name: NVIDIA
+      url: https://integrate.api.nvidia.com/v1/chat/completions
+      model: google/gemma-3-12b-it
+      key: NVIDIA_API_KEY
+    - name: Local (Ollama)
+      url: http://localhost:11434/v1/chat/completions
+      model: gemma3:4b
+      key: null

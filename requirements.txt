@@ -1,0 +1,31 @@
+# Exact versions that were tested together on Python 3.11 (December 2026).
+
+# Disease model
+torch==2.15.0
+torchvision==0.29.2
+pillow==13.0.0
+numpy==2.4.6
+pyyaml==6.0.4
+matplotlib==3.11.2
+scikit-learn==1.9.1
+imagehash==4.3.2
+
+# Advice search (RAG)
+chromadb==1.5.9
+sentence-transformers==6.3.0
+
+# Backend and LLM calls
+fastapi==0.168.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+python-dotenv==1.2.4
+requests==2.34.2
+
+# Offline model
+onnx==1.23.2
+onnxscript==0.7.2
+onnxruntime==1.32.0
+
+# Tests
+pytest==9.2.0
+httpx==0.29.0

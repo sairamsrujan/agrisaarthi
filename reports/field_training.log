@@ -1,0 +1,6 @@
+device=mps photos_per_epoch=5980
+epoch 1/5 loss=0.9852 minutes=9.4
+epoch 2/5 loss=0.6761 minutes=9.2
+epoch 3/5 loss=0.5445 minutes=9.2
+epoch 4/5 loss=0.4794 minutes=9.2
+epoch 5/5 loss=0.4628 minutes=9.2

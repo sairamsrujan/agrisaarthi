@@ -1,0 +1,9 @@
+{
+  "field_test_photos": 254,
+  "accuracy": 0.5512,
+  "macro_f1": 0.5492,
+  "confidence_auroc": 0.6966,
+  "share_sent_to_expert": 0.4567,
+  "accuracy_when_advice_is_given": 0.7391,
+  "wrong_but_confident": 36
+}

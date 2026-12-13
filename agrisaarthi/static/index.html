@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriSaarthi</title>
+<style>
+  :root {
+    --ink: #16261c; --soft: #55665b; --line: #d5ded8; --paper: #f4f7f5; --white: #fff;
+    --green: #17603a; --green-dark: #0f4528; --green-pale: #e2efe7;
+    --amber: #8a5200; --amber-pale: #fff1d6; --red: #a3291c;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.6 system-ui, "Noto Sans", "Noto Sans Telugu", "Noto Sans Devanagari", sans-serif;
+  }
+  header { background: var(--green); color: var(--white); }
+  header > div, main { max-width: 1000px; margin: auto; padding: 14px 18px; }
+  header > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  h1 { font-size: 1.35rem; margin: 0; }
+  h2 { font-size: 1.45rem; line-height: 1.35; margin: 0 0 4px; text-wrap: balance; }
+  h3 { font-size: 1.05rem; margin: 26px 0 8px; }
+  main { display: grid; gap: 22px; padding-block: 22px 60px; }
+  @media (min-width: 820px) { main { grid-template-columns: 340px 1fr; align-items: start; } }
+  form, #result { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; }
+  fieldset { border: 0; margin: 0 0 18px; padding: 0; }
+  legend, .label { display: block; font-weight: 650; margin-bottom: 8px; padding: 0; }
+  button, select, input, .call { font: inherit; min-height: 48px; border-radius: 8px; }
+  select, input[type=text] { border: 1px solid #93a49a; background: var(--white); color: var(--ink); padding: 8px 12px; }
+  input[type=text] { width: 100%; }
+  header select { border: 0; }
+  button, .call { border: 0; padding: 10px 18px; font-weight: 650; cursor: pointer; background: var(--green); color: var(--white);
+    text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  button:hover, .call:hover { background: var(--green-dark); }
+  button:disabled { background: #b9c5bd; color: #3d4a42; cursor: default; }
+  button.plain { background: var(--green-pale); color: var(--green-dark); }
+  button.plain:hover { background: #cfe3d7; }
+  :focus-visible, .crops input:focus-visible + span, .drop:focus-within { outline: 3px solid #e0a100; outline-offset: 2px; }
+  .crops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .crops label { position: relative; }
+  .crops input { position: absolute; opacity: 0; }
+  .crops span { display: grid; place-items: center; text-align: center; min-height: 56px; height: 100%; padding: 6px; line-height: 1.3;
+    border: 2px solid var(--line); border-radius: 8px; cursor: pointer; overflow-wrap: anywhere; }
+  .crops input:checked + span { border-color: var(--green); background: var(--green-pale); font-weight: 650; }
+  .drop { display: grid; place-items: center; min-height: 170px; border: 2px dashed #93a49a; border-radius: 10px; cursor: pointer;
+    text-align: center; overflow: hidden; color: var(--soft); position: relative; }
+  #drop-text { padding: 16px; }
+  .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop img { width: 100%; max-height: 280px; object-fit: contain; background: #e9eeeb; }
+  .hint, small { color: var(--soft); font-size: .88rem; }
+  form button[type=submit] { width: 100%; }
+  .error { color: var(--red); font-weight: 600; margin: 10px 0 0; }
+  .empty { color: var(--soft); max-width: 46ch; }
+  .meter { position: relative; height: 14px; background: #dfe7e2; border-radius: 7px; margin: 6px 0 4px; }
+  .meter i { position: absolute; inset: 0 auto 0 0; background: var(--green); border-radius: 7px; }
+  .meter b { position: absolute; top: -4px; bottom: -4px; width: 3px; background: var(--ink); }
+  .meter.low i { background: #c77a00; }
+  .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; max-width: 520px; }
+  figure { margin: 0; } figure img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+  figcaption { font-size: .88rem; color: var(--soft); margin-top: 4px; }
+  ol { margin: 0; padding-left: 1.5em; max-width: 62ch; } li { margin-bottom: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  .notice { background: var(--amber-pale); border-radius: 10px; padding: 16px; margin-top: 18px; }
+  .notice p { margin: 0 0 8px; max-width: 60ch; } .notice strong { color: var(--amber); }
+  .small-print { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 12px; font-size: .88rem; color: var(--soft); }
+  .small-print p { margin: 0 0 6px; overflow-wrap: anywhere; } .small-print a { color: var(--green); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>AgriSaarthi</h1>
+  <select id="language" aria-label="Language">
+    <option value="te">తెలుగు</option><option value="hi">हिन्दी</option><option value="en" selected>English</option>
+  </select>
+</div></header>
+
+<main>
+  <form id="form">
+    <fieldset>
+      <legend data-t="crop"></legend>
+      <div class="crops">
+        <label><input type="radio" name="crop" value="tomato" checked><span data-t="tomato"></span></label>
+        <label><input type="radio" name="crop" value="potato"><span data-t="potato"></span></label>
+        <label><input type="radio" name="crop" value="pepper"><span data-t="pepper"></span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <span class="label" data-t="photo"></span>
+      <label class="drop">
+        <input type="file" id="image" accept="image/*">
+        <span id="drop-text" data-t="choose"></span>
+        <img id="preview" alt="" hidden>
+      </label>
+      <small data-t="photoHint"></small>
+    </fieldset>
+    <fieldset>
+      <label class="label" for="place" data-t="place"></label>
+      <input type="text" id="place" name="place" maxlength="80" autocomplete="address-level2">
+      <small data-t="placeHint"></small>
+    </fieldset>
+    <button type="submit" id="go" data-t="check"></button>
+    <p class="error" id="error" role="alert" hidden></p>
+  </form>
+
+  <section id="result" aria-live="polite">
+    <p class="empty" id="empty" data-t="empty"></p>
+    <div id="answer" hidden>
+      <h2 id="name"></h2>
+      <div><span data-t="confidence"></span> <strong id="confidence"></strong></div>
+      <div class="meter" id="meter"><i></i><b></b></div>
+      <small data-t="needed"></small>
+
+      <div class="notice" id="uncertain" hidden>
+        <p><strong id="reason"></strong></p>
+        <p data-t="noAdvice"></p>
+        <div class="row">
+          <a class="call" href="tel:18001801551" data-t="call"></a>
+          <button type="button" class="plain" id="expert" data-t="send"></button>
+        </div>
+        <p id="expert-done" role="status" hidden></p>
+      </div>
+
+      <div class="photos">
+        <figure><img id="photo" alt=""><figcaption data-t="yourPhoto"></figcaption></figure>
+        <figure><img id="heatmap" alt=""><figcaption data-t="heatmap"></figcaption></figure>
+      </div>
+
+      <div id="severity-box" hidden>
+        <h3 data-t="severity"></h3>
+        <strong id="severity"></strong><br><small data-t="severityHint"></small>
+      </div>
+
+      <div id="advice-box" hidden>
+        <h3 data-t="advice"></h3>
+        <ol id="steps"></ol>
+        <div id="weather-box" hidden><h3 id="weather-title"></h3><div id="weather-tips"></div></div>
+        <div class="row">
+          <button type="button" class="plain" id="listen" data-t="listen"></button>
+          <small id="voice-note" role="status"></small>
+        </div>
+      </div>
+
+      <div class="small-print">
+        <p id="sources" hidden></p>
+        <p id="writer" hidden></p>
+        <p data-t="disclaimer"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const TEXT = {
+  en: {
+    crop: "1. Choose the crop", tomato: "Tomato", potato: "Potato", pepper: "Capsicum",
+    photo: "2. Add a leaf photo", choose: "Tap to take or choose a photo",
+    photoHint: "One leaf, in good light, filling most of the photo.",
+    place: "3. Your town (optional)", placeHint: "Used only to check the weather.",
+    check: "Check the leaf", checking: "Checking…",
+    empty: "The result will appear here: the likely disease, how sure the app is, and what to do next.",
+    confidence: "How sure the app is:", needed: "The black line is 70%. Below it, the app gives no advice.",
+    low_confidence: "The app is not sure about this photo.",
+    crop_mismatch: "This photo does not look like the crop you chose.",
+    noAdvice: "To keep your crop safe, no treatment is suggested. Try a clearer photo of one leaf, or ask an expert.",
+    call: "Call Kisan Call Centre: 1800-180-1551", send: "Save photo for an expert",
+    sent: "Saved for the expert. Your request number is", possible: "Possibly:",
+    yourPhoto: "Your photo", heatmap: "Red shows what the app looked at",
+    severity: "Affected leaf area", mild: "Mild", moderate: "Moderate", severe: "Severe", about: "about",
+    severityHint: "A rough estimate from leaf colour. Best with a plain background.",
+    advice: "What to do", weather: "Weather in", listen: "Listen", stop: "Stop",
+    noVoice: "This device has no voice for this language.",
+    source: "Advice is based on:", writer: "Advice written by:", prewritten: "ready-made advice (no AI model was available)",
+    disclaimer: "This app gives first guidance only. It does not replace an agriculture expert.",
+    errPhoto: "Please add a leaf photo first.", not_a_photo: "This file is not a photo. Please choose another one.",
+    photo_too_big: "This photo is larger than 10 MB. Please choose a smaller one.", errServer: "Something went wrong. Please try again.",
+  },
+  te: {
+    crop: "1. పంటను ఎంచుకోండి", tomato: "టమాటా", potato: "బంగాళాదుంప", pepper: "క్యాప్సికం",
+    photo: "2. ఆకు ఫోటో పెట్టండి", choose: "ఫోటో తీయడానికి లేదా ఎంచుకోవడానికి నొక్కండి",
+    photoHint: "మంచి వెలుతురులో, ఒకే ఆకు ఫోటో నిండా కనిపించేలా తీయండి.",
+    place: "3. మీ ఊరు (ఐచ్ఛికం)", placeHint: "వాతావరణం చూడటానికి మాత్రమే వాడతాము.",
+    check: "ఆకును పరీక్షించండి", checking: "పరీక్షిస్తోంది…",
+    empty: "ఫలితం ఇక్కడ కనిపిస్తుంది: ఏ తెగులు కావచ్చు, యాప్ ఎంత నమ్మకంగా ఉంది, తర్వాత ఏమి చేయాలి.",
+    confidence: "యాప్ నమ్మకం:", needed: "నల్ల గీత 70%. అంతకంటే తక్కువైతే యాప్ సలహా ఇవ్వదు.",
+    low_confidence: "ఈ ఫోటో గురించి యాప్‌కు ఖచ్చితంగా తెలియడం లేదు.",
+    crop_mismatch: "ఈ ఫోటో మీరు ఎంచుకున్న పంటలా కనిపించడం లేదు.",
+    noAdvice: "మీ పంట భద్రత కోసం ఇప్పుడు చికిత్స సూచించడం లేదు. ఒక ఆకు స్పష్టమైన ఫోటో మళ్లీ తీయండి, లేదా నిపుణుడిని అడగండి.",
+    call: "కిసాన్ కాల్ సెంటర్: 1800-180-1551", send: "నిపుణుడి కోసం ఫోటో భద్రపరచండి",
+    sent: "నిపుణుడి కోసం భద్రపరిచాము. మీ అభ్యర్థన నంబర్", possible: "బహుశా:",
+    yourPhoto: "మీ ఫోటో", heatmap: "యాప్ గమనించిన భాగం ఎరుపులో ఉంది",
+    severity: "తెగులు సోకిన ఆకు భాగం", mild: "తక్కువ", moderate: "మధ్యస్థం", severe: "ఎక్కువ", about: "సుమారు",
+    severityHint: "ఆకు రంగు ఆధారంగా వేసిన అంచనా. సాదా నేపథ్యంలో బాగా పనిచేస్తుంది.",
+    advice: "ఏమి చేయాలి", weather: "వాతావరణం:", listen: "వినండి", stop: "ఆపండి",
+    noVoice: "ఈ పరికరంలో ఈ భాషకు వాయిస్ లేదు.",
+    source: "సలహాకు ఆధారం:", writer: "సలహా రాసినది:", prewritten: "ముందుగా రాసిన సలహా (AI మోడల్ అందుబాటులో లేదు)",
+    disclaimer: "ఈ యాప్ ప్రాథమిక సలహా మాత్రమే ఇస్తుంది. వ్యవసాయ నిపుణుడికి ప్రత్యామ్నాయం కాదు.",
+    errPhoto: "ముందుగా ఆకు ఫోటో పెట్టండి.", not_a_photo: "ఈ ఫైల్ ఫోటో కాదు. మరొకటి ఎంచుకోండి.",
+    photo_too_big: "ఈ ఫోటో 10 MB కంటే పెద్దది. చిన్నది ఎంచుకోండి.", errServer: "ఏదో పొరపాటు జరిగింది. మళ్లీ ప్రయత్నించండి.",
+  },
+  hi: {
+    crop: "1. फसल चुनें", tomato: "टमाटर", potato: "आलू", pepper: "शिमला मिर्च",
+    photo: "2. पत्ती की फोटो डालें", choose: "फोटो लेने या चुनने के लिए दबाएं",
+    photoHint: "अच्छी रोशनी में एक ही पत्ती की फोटो लें, जो पूरी फोटो में दिखे।",
+    place: "3. आपका शहर या गांव (वैकल्पिक)", placeHint: "केवल मौसम देखने के लिए।",
+    check: "पत्ती जांचें", checking: "जांच हो रही है…",
+    empty: "नतीजा यहां दिखेगा: कौन सा रोग हो सकता है, ऐप को कितना भरोसा है, और आगे क्या करना है।",
+    confidence: "ऐप का भरोसा:", needed: "काली रेखा 70% है। इससे कम होने पर ऐप सलाह नहीं देता।",
+    low_confidence: "ऐप को इस फोटो के बारे में पक्का नहीं पता।",
+    crop_mismatch: "यह फोटो आपकी चुनी हुई फसल जैसी नहीं लगती।",
+    noAdvice: "आपकी फसल की सुरक्षा के लिए अभी कोई उपचार नहीं बताया गया है। एक पत्ती की साफ फोटो फिर से लें, या विशेषज्ञ से पूछें।",
+    call: "किसान कॉल सेंटर: 1800-180-1551", send: "विशेषज्ञ के लिए फोटो सहेजें",
+    sent: "विशेषज्ञ के लिए सहेज लिया गया। आपका अनुरोध नंबर है", possible: "शायद:",
+    yourPhoto: "आपकी फोटो", heatmap: "ऐप ने जहां ध्यान दिया, वह लाल है",
+    severity: "प्रभावित पत्ती का हिस्सा", mild: "कम", moderate: "मध्यम", severe: "गंभीर", about: "लगभग",
+    severityHint: "पत्ती के रंग से लगाया गया अनुमान। सादी पृष्ठभूमि में बेहतर काम करता है।",
+    advice: "क्या करें", weather: "मौसम:", listen: "सुनें", stop: "रोकें",
+    noVoice: "इस डिवाइस में इस भाषा की आवाज नहीं है।",
+    source: "सलाह का आधार:", writer: "सलाह लिखी:", prewritten: "पहले से लिखी सलाह (AI मॉडल उपलब्ध नहीं था)",
+    disclaimer: "यह ऐप केवल शुरुआती सलाह देता है। यह कृषि विशेषज्ञ का विकल्प नहीं है।",
+    errPhoto: "पहले पत्ती की फोटो डालें।", not_a_photo: "यह फाइल फोटो नहीं है। दूसरी चुनें।",
+    photo_too_big: "यह फोटो 10 MB से बड़ी है। छोटी फोटो चुनें।", errServer: "कुछ गड़बड़ हुई। फिर से कोशिश करें।",
+  },
+};
+
+const $ = id => document.getElementById(id);
+const language = $("language");
+let photoUrl = "", last = null, busy = false;
+const t = key => TEXT[language.value][key];
+const crop = () => document.querySelector("input[name=crop]:checked").value;
+
+function showTexts() {
+  document.documentElement.lang = language.value;
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
+}
+
+function showError(key) {
+  $("error").hidden = !key;
+  $("error").textContent = key ? (t(key) || t("errServer")) : "";
+}
+
+function formData() {
+  const data = new FormData();
+  data.append("image", $("image").files[0]);
+  data.append("crop", crop());
+  data.append("language", language.value);
+  return data;
+}
+
+async function check() {
+  if (busy) return;
+  if (!$("image").files[0]) return showError("errPhoto");
+  showError(null);
+  stopVoice();
+  busy = true;
+  $("go").disabled = true;
+  $("go").textContent = t("checking");
+  try {
+    const data = formData();
+    data.append("place", $("place").value);
+    const reply = await fetch("/api/diagnose", { method: "POST", body: data });
+    const body = await reply.json();
+    if (!reply.ok) return showError(typeof body.detail === "string" ? body.detail : "errServer");
+    last = body;
+    showResult(body);
+    if (innerWidth < 820) $("result").scrollIntoView();
+  } catch { showError("errServer"); }
+  finally { busy = false; $("go").disabled = false; $("go").textContent = t("check"); }
+}
+
+function showResult(r) {
+  $("empty").hidden = true;
+  $("answer").hidden = false;
+  const stopped = r.stopped_because, percent = Math.floor(r.confidence * 100);
+  $("name").textContent = stopped ? t("possible") + " " + r.name : r.name;
+  $("confidence").textContent = percent + "%";
+  $("meter").className = "meter" + (r.confidence < r.threshold ? " low" : "");
+  $("meter").children[0].style.width = percent + "%";
+  $("meter").children[1].style.left = r.threshold * 100 + "%";
+  $("photo").src = photoUrl;
+  $("heatmap").src = r.heatmap;
+
+  $("uncertain").hidden = !stopped;
+  if (stopped) $("reason").textContent = t(stopped);
+  $("expert").disabled = false;
+  $("expert-done").hidden = true;
+
+  $("severity-box").hidden = !r.severity || !!stopped;
+  if (r.severity) $("severity").textContent = `${t(r.severity.level)} (${t("about")} ${r.severity.percent}%)`;
+
+  const advice = r.advice;
+  $("advice-box").hidden = $("sources").hidden = $("writer").hidden = !advice;
+  if (!advice) return;
+  $("steps").replaceChildren(...advice.steps.map(step => Object.assign(document.createElement("li"), { textContent: step })));
+  $("weather-box").hidden = !r.weather;
+  if (r.weather) {
+    $("weather-title").textContent = `${t("weather")} ${r.weather.place}: ${Math.round(r.weather.temperature)}°C`;
+    $("weather-tips").replaceChildren(...advice.weather_tips.map(tip => Object.assign(document.createElement("div"), { textContent: tip })));
+  }
+  $("sources").replaceChildren(t("source") + " ", ...advice.sources.map(([title, url]) =>
+    Object.assign(document.createElement("a"), { textContent: title, href: url, target: "_blank", rel: "noopener" })));
+  $("writer").textContent = t("writer") + " " + (advice.written_by === "pre-written" ? t("prewritten") : advice.written_by);
+}
+
+// Voice: the browser reads the advice aloud with the device's own Telugu, Hindi or English voice.
+function stopVoice() {
+  window.speechSynthesis?.cancel();
+  $("listen").textContent = t("listen");
+  $("voice-note").textContent = "";
+}
+
+$("listen").onclick = () => {
+  if (!window.speechSynthesis) return $("voice-note").textContent = t("noVoice");
+  if (speechSynthesis.speaking) return stopVoice();
+  const voice = speechSynthesis.getVoices().find(v => v.lang.replace("_", "-").startsWith(language.value + "-"));
+  if (!voice) return $("voice-note").textContent = t("noVoice");
+  const lines = [last.name, ...last.advice.steps, ...(last.weather ? last.advice.weather_tips : [])];
+  lines.forEach((line, i) => {  // one line at a time: long texts get cut off in some browsers
+    const speech = new SpeechSynthesisUtterance(line);
+    speech.voice = voice; speech.lang = voice.lang; speech.rate = 0.9;
+    if (i === lines.length - 1) speech.onend = stopVoice;
+    speechSynthesis.speak(speech);
+  });
+  $("listen").textContent = t("stop");
+};
+
+$("expert").onclick = async () => {
+  $("expert").disabled = true;
+  const data = formData();
+  data.append("label", last.label);
+  data.append("confidence", last.confidence);
+  try {
+    const reply = await fetch("/api/expert", { method: "POST", body: data });
+    if (!reply.ok) throw 0;
+    $("expert-done").textContent = `${t("sent")} ${(await reply.json()).number}`;
+  } catch { $("expert-done").textContent = t("errServer"); $("expert").disabled = false; }
+  $("expert-done").hidden = false;
+};
+
+function clearResult() {
+  stopVoice();
+  last = null;
+  $("answer").hidden = true;
+  $("empty").hidden = false;
+}
+
+$("image").onchange = () => {
+  const file = $("image").files[0];
+  showError(null);
+  clearResult();
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  photoUrl = file ? URL.createObjectURL(file) : "";
+  $("preview").src = photoUrl;
+  $("preview").hidden = !file;
+  $("drop-text").hidden = !!file;
+};
+document.querySelectorAll("input[name=crop]").forEach(e => e.onchange = clearResult);
+$("form").onsubmit = event => { event.preventDefault(); check(); };
+language.onchange = () => {
+  localStorage.setItem("language", language.value);
+  stopVoice(); showTexts(); showError(null);
+  if (last) check();  // get the result again in the new language
+};
+
+language.value = TEXT[localStorage.getItem("language")] ? localStorage.getItem("language") : "en";
+window.speechSynthesis?.getVoices();
+showTexts();
+</script>
+</body>
+</html>

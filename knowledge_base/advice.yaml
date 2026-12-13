@@ -1,0 +1,144 @@
+# Pre-written advice, shown when no LLM is available (and used for names in all languages).
+# Each sentence is written once in three languages, so it has to be checked only once.
+# NOTE: Telugu and Hindi must be reviewed by a fluent speaker before real use.
+
+phrases:
+  remove_leaves:
+    en: Remove the affected leaves and destroy them away from the field.
+    te: తెగులు సోకిన ఆకులను తీసి, పొలానికి దూరంగా నాశనం చేయండి.
+    hi: रोगग्रस्त पत्तियों को तोड़कर खेत से दूर नष्ट करें।
+  remove_plants:
+    en: Pull out badly affected plants and destroy them.
+    te: ఎక్కువగా తెగులు సోకిన మొక్కలను పీకి నాశనం చేయండి.
+    hi: अधिक रोगग्रस्त पौधों को उखाड़कर नष्ट करें।
+  water_base:
+    en: Water at the base of the plant. Keep the leaves dry.
+    te: మొక్క మొదట్లో నీరు పెట్టండి. ఆకులు తడవకుండా చూడండి.
+    hi: पानी पौधे की जड़ के पास दें। पत्तियों को सूखा रखें।
+  airflow:
+    en: Keep enough space between plants so that air can pass.
+    te: గాలి బాగా ఆడేలా మొక్కల మధ్య తగినంత ఖాళీ ఉంచండి.
+    hi: पौधों के बीच पर्याप्त जगह रखें ताकि हवा आती रहे।
+  rotate:
+    en: Next season, do not grow tomato, potato, chilli or brinjal in the same field.
+    te: వచ్చే సీజన్‌లో అదే పొలంలో టమాటా, బంగాళాదుంప, మిరప లేదా వంకాయ వేయకండి.
+    hi: अगले मौसम में उसी खेत में टमाटर, आलू, मिर्च या बैंगन न लगाएं।
+  healthy_seed:
+    en: Use only healthy, disease-free seed and seedlings.
+    te: ఆరోగ్యకరమైన, తెగులు లేని విత్తనాలు, నారు మాత్రమే వాడండి.
+    hi: केवल स्वस्थ और रोग-मुक्त बीज और पौध का उपयोग करें।
+  seed_tubers:
+    en: Use healthy, certified seed potatoes.
+    te: ఆరోగ్యకరమైన, ధృవీకరించిన విత్తన దుంపలు వాడండి.
+    hi: स्वस्थ और प्रमाणित बीज आलू का उपयोग करें।
+  clean_field:
+    en: Clear weeds and old crop waste from the field.
+    te: పొలంలో కలుపు మొక్కలను, పాత పంట వ్యర్థాలను తొలగించండి.
+    hi: खेत से खरपतवार और पुरानी फसल के अवशेष हटाएं।
+  ask_officer:
+    en: Before using any chemical, ask your local agriculture officer for the right product and dose.
+    te: ఏ రసాయన మందు వాడే ముందైనా, సరైన మందు, మోతాదు కోసం స్థానిక వ్యవసాయ అధికారిని అడగండి.
+    hi: कोई भी रासायनिक दवा डालने से पहले सही दवा और मात्रा के लिए स्थानीय कृषि अधिकारी से पूछें।
+  no_virus_cure:
+    en: No spray can cure a virus. The aim is to stop it spreading.
+    te: వైరస్ తెగులును ఏ మందూ నయం చేయలేదు. అది వ్యాపించకుండా ఆపడమే ముఖ్యం.
+    hi: वायरस रोग किसी दवा से ठीक नहीं होता। इसे फैलने से रोकना जरूरी है।
+  sticky_traps:
+    en: Put up yellow sticky traps to catch whiteflies.
+    te: తెల్లదోమలను పట్టుకోవడానికి పసుపు రంగు జిగురు అట్టలు పెట్టండి.
+    hi: सफेद मक्खी पकड़ने के लिए पीले चिपचिपे ट्रैप लगाएं।
+  neem:
+    en: Spray neem seed extract or a neem product, following its label.
+    te: వేప గింజల కషాయం లేదా వేప మందును లేబుల్ ప్రకారం పిచికారీ చేయండి.
+    hi: नीम बीज का अर्क या नीम की दवा लेबल के अनुसार छिड़कें।
+  barrier:
+    en: Grow maize or sorghum around the field as a barrier.
+    te: పొలం చుట్టూ మొక్కజొన్న లేదా జొన్నను రక్షణ పంటగా వేయండి.
+    hi: खेत के चारों ओर मक्का या ज्वार की बाड़ लगाएं।
+  wash_hands:
+    en: Wash your hands and tools after touching infected plants.
+    te: తెగులు సోకిన మొక్కలను తాకిన తర్వాత చేతులు, పనిముట్లు కడగండి.
+    hi: रोगग्रस्त पौधों को छूने के बाद हाथ और औजार धोएं।
+  good_insects:
+    en: Protect helpful insects such as ladybird beetles. Avoid unnecessary insecticides.
+    te: అక్షింతల పురుగుల వంటి మేలు చేసే పురుగులను కాపాడండి. అనవసరంగా పురుగుమందులు వాడకండి.
+    hi: लेडीबर्ड जैसे लाभदायक कीटों को बचाएं। अनावश्यक कीटनाशक न डालें।
+  ventilate:
+    en: In a polyhouse, open the sides to reduce humidity.
+    te: పాలీహౌస్‌లో తేమ తగ్గడానికి పక్క తెరలను తెరవండి.
+    hi: पॉलीहाउस में नमी कम करने के लिए किनारे खोलें।
+  less_nitrogen:
+    en: Do not use too much nitrogen fertiliser such as urea.
+    te: యూరియా వంటి నత్రజని ఎరువులను అతిగా వేయకండి.
+    hi: यूरिया जैसी नाइट्रोजन खाद अधिक न डालें।
+  act_today:
+    en: This disease spreads very fast in cool, wet weather. Act today.
+    te: చల్లని, తడి వాతావరణంలో ఈ తెగులు చాలా వేగంగా వ్యాపిస్తుంది. ఈ రోజే చర్య తీసుకోండి.
+    hi: ठंडे और नम मौसम में यह रोग बहुत तेजी से फैलता है। आज ही कदम उठाएं।
+  no_treatment:
+    en: The leaf looks healthy. No treatment is needed.
+    te: ఆకు ఆరోగ్యంగా కనిపిస్తోంది. చికిత్స అవసరం లేదు.
+    hi: पत्ती स्वस्थ दिख रही है। उपचार की जरूरत नहीं है।
+  check_weekly:
+    en: Check the leaves every week, especially the lower ones.
+    te: ప్రతి వారం ఆకులను, ముఖ్యంగా కింది ఆకులను పరిశీలించండి.
+    hi: हर हफ्ते पत्तियों की जांच करें, खासकर नीचे वाली।
+  rain_soon:
+    en: Rain is likely in the next two days. Do not spray now, because it may wash off.
+    te: రాబోయే రెండు రోజుల్లో వర్షం పడే అవకాశం ఉంది. ఇప్పుడు పిచికారీ చేయకండి, మందు కొట్టుకుపోవచ్చు.
+    hi: अगले दो दिनों में बारिश की संभावना है। अभी छिड़काव न करें, दवा बह सकती है।
+  no_rain:
+    en: Little or no rain is expected in the next two days.
+    te: రాబోయే రెండు రోజుల్లో వర్షం పడే సూచన పెద్దగా లేదు.
+    hi: अगले दो दिनों में बारिश की संभावना बहुत कम है।
+  humid:
+    en: The air is very humid, so leaf diseases can spread faster. Check your plants daily.
+    te: గాలిలో తేమ ఎక్కువగా ఉంది, కాబట్టి ఆకు తెగుళ్లు వేగంగా వ్యాపించవచ్చు. రోజూ మొక్కలను పరిశీలించండి.
+    hi: हवा में नमी बहुत है, इसलिए पत्तियों के रोग तेजी से फैल सकते हैं। रोज पौधों की जांच करें।
+
+diseases:
+  "Pepper,_bell___Bacterial_spot":
+    name: {en: Bell pepper bacterial leaf spot, te: క్యాప్సికం బాక్టీరియా ఆకు మచ్చ తెగులు, hi: शिमला मिर्च का जीवाणु पत्ती धब्बा रोग}
+    steps: [remove_leaves, water_base, clean_field, healthy_seed, rotate, ask_officer]
+  "Pepper,_bell___healthy":
+    name: {en: Healthy bell pepper leaf, te: ఆరోగ్యకరమైన క్యాప్సికం ఆకు, hi: स्वस्थ शिमला मिर्च की पत्ती}
+    steps: [no_treatment, check_weekly, clean_field]
+  "Potato___Early_blight":
+    name: {en: Potato early blight, te: బంగాళాదుంప ఎర్లీ బ్లైట్ (ఆకుమచ్చ తెగులు), hi: आलू का अगेती झुलसा रोग}
+    steps: [remove_leaves, water_base, clean_field, seed_tubers, rotate, ask_officer]
+  "Potato___Late_blight":
+    name: {en: Potato late blight, te: బంగాళాదుంప లేట్ బ్లైట్ (ఆకుమాడు తెగులు), hi: आलू का पछेती झुलसा रोग}
+    steps: [act_today, remove_plants, water_base, ask_officer, seed_tubers]
+  "Potato___healthy":
+    name: {en: Healthy potato leaf, te: ఆరోగ్యకరమైన బంగాళాదుంప ఆకు, hi: स्वस्थ आलू की पत्ती}
+    steps: [no_treatment, check_weekly, clean_field]
+  "Tomato___Bacterial_spot":
+    name: {en: Tomato bacterial spot, te: టమాటా బాక్టీరియా మచ్చ తెగులు, hi: टमाटर का जीवाणु धब्बा रोग}
+    steps: [remove_leaves, water_base, clean_field, healthy_seed, rotate, ask_officer]
+  "Tomato___Early_blight":
+    name: {en: Tomato early blight, te: టమాటా ఎర్లీ బ్లైట్ (ఆకుమచ్చ తెగులు), hi: टमाटर का अगेती झुलसा रोग}
+    steps: [remove_leaves, water_base, airflow, clean_field, rotate, ask_officer]
+  "Tomato___Late_blight":
+    name: {en: Tomato late blight, te: టమాటా లేట్ బ్లైట్ (ఆకుమాడు తెగులు), hi: टमाटर का पछेती झुलसा रोग}
+    steps: [act_today, remove_leaves, water_base, airflow, ask_officer]
+  "Tomato___Leaf_Mold":
+    name: {en: Tomato leaf mold, te: టమాటా ఆకు బూజు తెగులు (లీఫ్ మోల్డ్), hi: टमाटर का पत्ती फफूंद रोग (लीफ मोल्ड)}
+    steps: [remove_leaves, ventilate, airflow, water_base, clean_field, ask_officer]
+  "Tomato___Septoria_leaf_spot":
+    name: {en: Tomato Septoria leaf spot, te: టమాటా సెప్టోరియా ఆకు మచ్చ తెగులు, hi: टमाटर का सेप्टोरिया पत्ती धब्बा रोग}
+    steps: [remove_leaves, clean_field, water_base, rotate, ask_officer]
+  "Tomato___Spider_mites Two-spotted_spider_mite":
+    name: {en: Tomato spider mites, te: టమాటా ఎర్ర నల్లి (స్పైడర్ మైట్స్), hi: टमाटर की लाल मकड़ी (स्पाइडर माइट)}
+    steps: [remove_plants, good_insects, barrier, clean_field, ask_officer]
+  "Tomato___Target_Spot":
+    name: {en: Tomato target spot, te: టమాటా టార్గెట్ స్పాట్ తెగులు, hi: टमाटर का टारगेट स्पॉट रोग}
+    steps: [remove_leaves, clean_field, airflow, less_nitrogen, ask_officer]
+  "Tomato___Tomato_Yellow_Leaf_Curl_Virus":
+    name: {en: Tomato yellow leaf curl virus, te: టమాటా పసుపు ఆకు ముడత వైరస్ తెగులు, hi: टमाटर का पीला पत्ती मरोड़ वायरस रोग}
+    steps: [no_virus_cure, remove_plants, sticky_traps, neem, barrier, ask_officer]
+  "Tomato___Tomato_mosaic_virus":
+    name: {en: Tomato mosaic virus, te: టమాటా మొజాయిక్ వైరస్ తెగులు, hi: टमाटर का मोज़ेक वायरस रोग}
+    steps: [no_virus_cure, remove_plants, wash_hands, healthy_seed, rotate]
+  "Tomato___healthy":
+    name: {en: Healthy tomato leaf, te: ఆరోగ్యకరమైన టమాటా ఆకు, hi: स्वस्थ टमाटर की पत्ती}
+    steps: [no_treatment, check_weekly, clean_field]
