@@ -23,9 +23,8 @@ MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 
-def prepare(image):
+def prepare(image, size):
     """The same steps as eval_transform in model.py, using only Pillow and NumPy."""
-    size = CONFIG["model"]["image_size"]
     pixels = np.asarray(image.convert("RGB").resize((size, size), Image.Resampling.BILINEAR), dtype=np.float32) / 255
     return ((pixels - MEAN) / STD).transpose(2, 0, 1)[None]
 
@@ -53,7 +52,7 @@ def make():
 
     model, classes, extras = load_trained_model("cpu")
     big, ready = SMALL.with_name("full.onnx"), SMALL.with_name("ready.onnx")
-    size = CONFIG["model"]["image_size"]
+    size = extras["size"]
     torch.onnx.export(model, (torch.zeros(1, 3, size, size),), str(big), input_names=["image"],
                       output_names=["scores"], opset_version=17, dynamo=False)
     quant_pre_process(str(big), str(ready))
@@ -64,45 +63,45 @@ def make():
 
         def get_next(self):
             row = next(self.rows, None)
-            return {"image": prepare(open_photo(row))} if row else None
+            return {"image": prepare(open_photo(row), size)} if row else None
 
     quantize_static(str(ready), str(SMALL), SomeTrainingPhotos(), quant_format=QuantFormat.QDQ, per_channel=True,
                     activation_type=QuantType.QUInt16, weight_type=QuantType.QInt8,
-                    op_types_to_quantize=["Conv", "Gemm"], extra_options={"UseQDQContribOps": True})
+                    op_types_to_quantize=["Conv", "Gemm", "MatMul"], extra_options={"UseQDQContribOps": True})
     INFO.write_text(json.dumps({"classes": classes, "temperature": extras["temperature"],
-                                "threshold": extras["threshold"]}, indent=1))
+                                "threshold": extras["threshold"], "arch": extras["arch"], "size": size}, indent=1))
 
     # Same test photos for both files, so the loss from 8 bits is measured, not guessed.
     test = photos("test")
     results = {}
     for name, file in (("full_precision", big), ("int8", SMALL)):
-        results[name] = {"megabytes": round(file.stat().st_size / 1e6, 1), **accuracy(file, test, classes)}
+        results[name] = {"megabytes": round(file.stat().st_size / 1e6, 1), **accuracy(file, test, classes, size)}
         print(name, results[name], flush=True)
     path("reports/offline_metrics.json").write_text(json.dumps(results, indent=2))
     ready.unlink()
     big.unlink()  # only the small one is needed
 
 
-def run(image, file=SMALL, _sessions={}):
+def run(image, size, file=SMALL, _sessions={}):
     """Raw scores of the 16 answers for one photo."""
     import onnxruntime
 
     if file not in _sessions:
         _sessions[file] = onnxruntime.InferenceSession(str(file), providers=["CPUExecutionProvider"])
-    return _sessions[file].run(None, {"image": prepare(image)})[0][0]
+    return _sessions[file].run(None, {"image": prepare(image, size)})[0][0]
 
 
-def accuracy(file, rows, classes):
+def accuracy(file, rows, classes, size):
     right = {"lab": [], "field": [], "not_supported": []}
     for r in rows:
         group = "not_supported" if r["label"] == OTHER else r["domain"]
-        right[group].append(classes[run(open_photo(r), file).argmax()] == r["label"])
+        right[group].append(classes[run(open_photo(r), size, file).argmax()] == r["label"])
     return {f"{group}_accuracy": round(float(np.mean(v)), 4) for group, v in right.items() if v}
 
 
 def main(photo, language="en"):
     info = json.loads(INFO.read_text())
-    scores = run(Image.open(photo)) / info["temperature"]
+    scores = run(Image.open(photo), info["size"]) / info["temperature"]
     chances = np.exp(scores - scores.max())
     chances /= chances.sum()
     label, confidence = info["classes"][chances.argmax()], chances.max()

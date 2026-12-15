@@ -12,6 +12,7 @@ from agrisaarthi import advisor, app as web, diagnose as web_diagnose, rag, stor
 from agrisaarthi.config import CONFIG, path
 from agrisaarthi.datasets import unseen_crop
 from agrisaarthi.diagnose import check_confidence, estimate_severity
+from agrisaarthi.model import ARCHS, build_model
 
 client = TestClient(web.app)
 GOOD_TELUGU = ("1. తెగులు సోకిన ఆకులను తీసి పొలానికి దూరంగా నాశనం చేయండి.\n2. మొక్క మొదట్లో నీరు పెట్టండి.\n"
@@ -78,6 +79,18 @@ def test_multi_source_dataset_has_no_leaks():
     ("Tomato___Early_blight", 0.6999, "low_confidence"), ("Other___not_supported", 0.99, "not_supported")])
 def test_gate(label, confidence, expected):
     assert check_confidence(label, confidence, 0.70) == expected
+
+
+# ---- heatmap ----
+
+@pytest.mark.parametrize("arch", list(ARCHS))
+def test_heatmap_works_for_every_model(arch, monkeypatch):
+    model = build_model(16, pretrained=False, arch=arch).eval()
+    classes = [f"class {i}" for i in range(16)]
+    monkeypatch.setattr(web_diagnose, "trained_model", lambda: (model, classes, {"size": ARCHS[arch]["size"]}))
+    names, chances, heatmap = web_diagnose.predict_with_heatmap(Image.new("RGB", (400, 300), (60, 140, 50)))
+    assert names == classes and abs(chances.sum() - 1) < 1e-4
+    assert heatmap.ndim == 2 and heatmap.shape[0] == heatmap.shape[1] >= 7 and 0 <= heatmap.min() <= heatmap.max() <= 1
 
 
 # ---- severity ----

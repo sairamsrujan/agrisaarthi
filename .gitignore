@@ -8,3 +8,4 @@ models/last.pt
 .claude/settings.local.json
 test_photos/
 models/runs/
+models/pilot/

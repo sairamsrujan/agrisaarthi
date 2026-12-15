@@ -15,11 +15,9 @@ data:
   splits: data/splits.csv
   seed: 42
 
-model:
-  lab_checkpoint: models/efficientnet_b3_lab.pt   # after training on lab photos
-  checkpoint: models/efficientnet_b3.pt           # after field practice, used by the app
-  onnx: models/efficientnet_b3_int8.onnx
-  image_size: 300
+model:                     # each model's photo size is in agrisaarthi/model.py (ARCHS)
+  checkpoint: models/efficientnet_b3.pt           # the model the app uses
+  onnx: models/efficientnet_b3_int8.onnx          # the small offline copy of it
   dropout: 0.3
 
 train:

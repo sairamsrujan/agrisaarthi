@@ -35,8 +35,8 @@ KNOWN = len(CLASSES) - 1  # index of OTHER is the last
 
 
 @torch.no_grad()
-def logits_for(model, rows, device):
-    loader = DataLoader(Photos(rows, eval_transform), 64, num_workers=CONFIG["train"]["workers"])
+def logits_for(model, rows, device, size):
+    loader = DataLoader(Photos(rows, eval_transform(size)), 64, num_workers=CONFIG["train"]["workers"])
     out = []
     for images, _ in loader:
         with torch.autocast(device, enabled=device == "cuda"):
@@ -167,10 +167,10 @@ def draw_risk_coverage(curves, threshold, file):
 
 
 @torch.no_grad()
-def cpu_speed(model):
+def cpu_speed(model, size):
     """Milliseconds for one photo on the CPU (a phone or a laptop without a GPU has only this)."""
     model = model.to("cpu").eval()
-    photo = torch.randn(1, 3, 300, 300)
+    photo = torch.randn(1, 3, size, size)
     for _ in range(3):
         model(photo)
     began = time.perf_counter()
@@ -219,7 +219,7 @@ def main():
         return compare()
     checkpoint = sys.argv[1] if len(sys.argv) > 1 else CONFIG["model"]["checkpoint"]
     device = get_device()
-    model, classes, _ = load_trained_model(device, checkpoint)
+    model, classes, extras = load_trained_model(device, checkpoint)
     assert classes == CLASSES, "model classes differ from the dataset's"
     reports = path("reports") / Path(checkpoint).stem
     reports.mkdir(parents=True, exist_ok=True)
@@ -227,7 +227,7 @@ def main():
     saved = torch.load(path(checkpoint), map_location="cpu", weights_only=True)
     # A model trained without the 16th answer can never give it, so it is calibrated on the 15 known answers only.
     val = read_manifest("val", no_other=saved.get("no_other", False))
-    val_logits = logits_for(model, val, device)
+    val_logits = logits_for(model, val, device, extras["size"])
     val_truth = np.array([CLASSES.index(r["label"]) for r in val])
     temperature = fit_temperature(val_logits, val_truth)
     field_val = np.array([r["domain"] == "field" and r["label"] != OTHER for r in val])  # the hard photos
@@ -235,7 +235,7 @@ def main():
                                  CONFIG["gate"]["target_risk"])
 
     test = read_manifest("test") + read_manifest("heldout")
-    logits = logits_for(model, test, device)
+    logits = logits_for(model, test, device, extras["size"])
     truth = np.array([CLASSES.index(r["label"]) for r in test])
     before, prob = softmax(logits), softmax(logits, temperature)
     sets = {
@@ -248,7 +248,7 @@ def main():
     results = {"checkpoint": checkpoint, "arch": saved.get("arch"), "temperature": round(temperature, 4),
                "threshold": round(threshold, 4), "target_risk": CONFIG["gate"]["target_risk"],
                "parameters_millions": round(sum(p.numel() for p in model.parameters()) / 1e6, 2),
-               "cpu_ms_per_photo": cpu_speed(model), "sets": {}}
+               "cpu_ms_per_photo": cpu_speed(model, extras["size"]), "image_size": extras["size"], "sets": {}}
     for name, keep in sets.items():
         idx = np.array([i for i, r in enumerate(test) if keep(r)], dtype=int)
         if len(idx):

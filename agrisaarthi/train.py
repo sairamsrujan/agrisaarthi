@@ -24,20 +24,21 @@ from torchvision import transforms
 
 from .config import CONFIG, path
 from .datasets import CLASSES, OTHER
-from .model import MEAN, STD, SIZE, build_model, eval_transform, get_device
+from .model import ARCHS, MEAN, STD, build_model, eval_transform, get_device, parameter_groups
 
 T = CONFIG["train"]
 
-# Field photos are messy, so training photos are changed a lot: crops, colours, blur, blocked patches.
-strong_transform = transforms.Compose([
-    transforms.RandomResizedCrop(SIZE, scale=(0.3, 1.0)),
-    transforms.RandomHorizontalFlip(),
-    transforms.RandomVerticalFlip(),
-    transforms.RandAugment(num_ops=2, magnitude=9),
-    transforms.ToTensor(),
-    transforms.Normalize(MEAN, STD),
-    transforms.RandomErasing(p=0.25),
-])
+def strong_transform(size):
+    """Field photos are messy, so training photos are changed a lot: crops, colours, blur, blocked patches."""
+    return transforms.Compose([
+        transforms.RandomResizedCrop(size, scale=(0.3, 1.0)),
+        transforms.RandomHorizontalFlip(),
+        transforms.RandomVerticalFlip(),
+        transforms.RandAugment(num_ops=2, magnitude=9),
+        transforms.ToTensor(),
+        transforms.Normalize(MEAN, STD),
+        transforms.RandomErasing(p=0.25),
+    ])
 
 
 def read_manifest(split, lab_only=False, no_other=False):
@@ -76,10 +77,10 @@ def balanced_sampler(rows, per_epoch):
 
 
 @torch.no_grad()
-def validate(model, rows, device):
+def validate(model, rows, device, size):
     """Macro-F1 separately on lab, field and 'other' photos; the score is their average."""
     model.eval()
-    loader = DataLoader(Photos(rows, eval_transform), T["batch_size"] * 2, num_workers=T["workers"])
+    loader = DataLoader(Photos(rows, eval_transform(size)), T["batch_size"] * 2, num_workers=T["workers"])
     guess = []
     for images, _ in loader:
         with torch.autocast(device, enabled=device == "cuda"):
@@ -109,6 +110,7 @@ def main():
     parser.add_argument("--name", default=None)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--photos-per-epoch", type=int, default=T["photos_per_epoch"])
+    parser.add_argument("--ema-decay", type=float, default=T["ema_decay"])  # lower it for short trial runs
     args = parser.parse_args()
     name = args.name or args.arch + ("_labonly" if args.lab_only else "") + ("_noother" if args.no_other else "")
     out = Path(args.out)
@@ -118,14 +120,15 @@ def main():
     device = get_device()
     train_rows = read_manifest("train", args.lab_only, args.no_other)
     val_rows = read_manifest("val", args.lab_only, args.no_other)
-    loader = DataLoader(Photos(train_rows, strong_transform), T["batch_size"], num_workers=T["workers"],
+    size = ARCHS[args.arch]["size"]
+    loader = DataLoader(Photos(train_rows, strong_transform(size)), T["batch_size"], num_workers=T["workers"],
                         sampler=balanced_sampler(train_rows, args.photos_per_epoch), drop_last=True,
                         pin_memory=device == "cuda", persistent_workers=T["workers"] > 0)
 
     model = build_model(len(CLASSES), pretrained=True, arch=args.arch).to(device)
-    ema = AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(T["ema_decay"]))
+    ema = AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(args.ema_decay))
     loss_fn = nn.CrossEntropyLoss(label_smoothing=T["label_smoothing"])
-    optimizer = torch.optim.AdamW(model.parameters(), lr=T["learning_rate"], weight_decay=T["weight_decay"])
+    optimizer = torch.optim.AdamW(parameter_groups(model, args.arch, T["learning_rate"]), weight_decay=T["weight_decay"])
     steps = args.epochs * len(loader)
     warmup = len(loader)  # one epoch of slowly rising learning rate, then a cosine decrease
     scheduler = torch.optim.lr_scheduler.LambdaLR(
@@ -142,7 +145,7 @@ def main():
         scheduler.load_state_dict(saved["scheduler"])
         start, best = saved["epoch"], saved["best"]
 
-    print(f"{name}: device={device} train={len(train_rows)} val={len(val_rows)} "
+    print(f"{name}: device={device} size={size} train={len(train_rows)} val={len(val_rows)} "
           f"per_epoch={args.photos_per_epoch} epochs={args.epochs}", flush=True)
     for epoch in range(start, args.epochs):
         model.train()
@@ -158,7 +161,7 @@ def main():
             scheduler.step()
             ema.update_parameters(model)
             total += loss.item()
-        scores = validate(ema.module, val_rows, device)
+        scores = validate(ema.module, val_rows, device, size)
         print(f"epoch {epoch + 1}/{args.epochs} loss={total / len(loader):.4f} "
               + " ".join(f"{k}={v:.4f}" for k, v in scores.items())
               + f" minutes={(time.time() - began) / 60:.1f}", flush=True)

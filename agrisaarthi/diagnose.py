@@ -31,20 +31,37 @@ def threshold():
     return float(found) if found else CONFIG["gate"]["threshold"]
 
 
+def heatmap_layer(model):
+    """The last layer that still knows WHERE things are in the photo."""
+    if hasattr(model, "body"):          # DINOv2: its patch tokens, after the final normalisation
+        return model.body.layernorm
+    if hasattr(model, "features"):      # EfficientNet, MobileNet, ConvNeXt
+        return model.features[-1]
+    return model.layer4                 # ResNet
+
+
 def predict_with_heatmap(image):
     """Return (class names, calibrated probabilities, heatmap from 0 to 1).
 
-    Grad-CAM: take the last convolution layer, and weight each of its feature maps
-    by how strongly it pushed the model towards the predicted class.
+    Grad-CAM: take the heatmap layer's feature maps, and weight each one by how strongly it pushed the model
+    towards the predicted class. A transformer gives a list of patch tokens; they are put back into their grid.
     """
     model, classes, extras = trained_model()
-    features = model.features(eval_transform(image).unsqueeze(0))
-    features.retain_grad()
-    scores = model.classifier(torch.flatten(model.avgpool(features), 1))
+    seen = {}
+    hook = heatmap_layer(model).register_forward_hook(lambda module, inputs, output: seen.update(maps=output))
+    try:
+        scores = model(eval_transform(extras["size"])(image).unsqueeze(0))
+    finally:
+        hook.remove()
+    maps = seen["maps"]
+    maps.retain_grad()
     scores[0, scores.argmax()].backward()
-
-    weights = features.grad.mean(dim=(2, 3), keepdim=True)
-    heatmap = (weights * features).sum(dim=1)[0].clamp(min=0).detach()
+    grads = maps.grad
+    if maps.dim() == 3:                 # [summary token, 16 x 16 patch tokens] -> a 16 x 16 grid
+        side = int((maps.shape[1] - 1) ** 0.5)
+        maps, grads = (t[:, 1:].transpose(1, 2).reshape(1, -1, side, side) for t in (maps, grads))
+    weights = grads.mean(dim=(2, 3), keepdim=True)
+    heatmap = (weights * maps).sum(dim=1)[0].clamp(min=0).detach()
     model.zero_grad()
     probabilities = (scores / extras.get("temperature", 1.0)).softmax(1)[0].detach().numpy()
     return classes, probabilities, (heatmap / (heatmap.max() + 1e-8)).numpy()
