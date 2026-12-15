@@ -1,124 +1,173 @@
-"""Step 2: train the disease model.
+"""Step 2: train the disease model on lab and field photos, with 16 answers.
 
-Run:  python -m agrisaarthi.train            (start)
-      python -m agrisaarthi.train --resume   (continue after an interruption)
+Run on a GPU (Google Colab):
+  python -m agrisaarthi.train                              main model
+  python -m agrisaarthi.train --arch mobilenet_v3_large    comparison model
+  python -m agrisaarthi.train --lab-only                   ablation: no field photos
+  python -m agrisaarthi.train --no-other                   ablation: no 16th answer
+Add --resume to continue after a disconnect. Checkpoints go to --out (for example a Google Drive folder).
 """
 import argparse
 import csv
+import math
 import time
 from collections import Counter
+from pathlib import Path
 
 import torch
 from PIL import Image
 from sklearn.metrics import f1_score
 from torch import nn
-from torch.utils.data import DataLoader, Dataset
+from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
+from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
+from torchvision import transforms
 
 from .config import CONFIG, path
-from .model import build_model, eval_transform, get_device, train_transform
+from .datasets import CLASSES, OTHER
+from .model import MEAN, STD, SIZE, build_model, eval_transform, get_device
 
 T = CONFIG["train"]
 
+# Field photos are messy, so training photos are changed a lot: crops, colours, blur, blocked patches.
+strong_transform = transforms.Compose([
+    transforms.RandomResizedCrop(SIZE, scale=(0.3, 1.0)),
+    transforms.RandomHorizontalFlip(),
+    transforms.RandomVerticalFlip(),
+    transforms.RandAugment(num_ops=2, magnitude=9),
+    transforms.ToTensor(),
+    transforms.Normalize(MEAN, STD),
+    transforms.RandomErasing(p=0.25),
+])
 
-class LeafDataset(Dataset):
-    def __init__(self, split, transform):
-        with open(path(CONFIG["data"]["splits"])) as f:
-            rows = list(csv.DictReader(f))
-        self.classes = sorted({r["label"] for r in rows})
-        self.items = [(r["file"], self.classes.index(r["label"])) for r in rows if r["split"] == split]
-        self.folder = path(CONFIG["data"]["images"])
-        self.transform = transform
+
+def read_manifest(split, lab_only=False, no_other=False):
+    with open(path(CONFIG["dataset"]["manifest"])) as f:
+        rows = [r for r in csv.DictReader(f) if r["split"] == split]
+    if lab_only:
+        rows = [r for r in rows if r["domain"] == "lab"]
+    if no_other:
+        rows = [r for r in rows if r["label"] != OTHER]
+    return rows
+
+
+class Photos(Dataset):
+    def __init__(self, rows, transform):
+        self.rows, self.transform = rows, transform
+        self.folder = path(CONFIG["dataset"]["images"])
 
     def __len__(self):
-        return len(self.items)
+        return len(self.rows)
 
     def __getitem__(self, i):
-        file, label = self.items[i]
-        return self.transform(Image.open(self.folder / file).convert("RGB")), label
+        r = self.rows[i]
+        return self.transform(Image.open(self.folder / r["file"]).convert("RGB")), CLASSES.index(r["label"])
 
 
-def make_loader(split, transform, shuffle):
-    data = LeafDataset(split, transform)
-    return DataLoader(data, T["batch_size"], shuffle=shuffle, num_workers=T["workers"],
-                      persistent_workers=T["workers"] > 0, drop_last=shuffle)
+def balanced_sampler(rows, per_epoch):
+    """Each photo's chance of being picked: rare classes more often (1/sqrt of class size, as in the report),
+    and lab and field photos equally often in total, so the many lab photos do not drown out the field photos."""
+    per_class = Counter((r["domain"], r["label"]) for r in rows)
+    weights = [1 / math.sqrt(per_class[(r["domain"], r["label"])]) for r in rows]
+    shares = {d: T["domain_share"][d] for d in {r["domain"] for r in rows}}   # lab 45%, field 45%, non-plant 10%
+    for domain, share in shares.items():
+        total = sum(w for w, r in zip(weights, rows) if r["domain"] == domain)
+        weights = [w * share / total if r["domain"] == domain else w for w, r in zip(weights, rows)]
+    return WeightedRandomSampler(weights, num_samples=per_epoch, replacement=True)
 
 
 @torch.no_grad()
-def validate(model, loader, device):
+def validate(model, rows, device):
+    """Macro-F1 separately on lab, field and 'other' photos; the score is their average."""
     model.eval()
-    truth, guess = [], []
-    for images, labels in loader:
-        guess += model(images.to(device)).argmax(1).cpu().tolist()
-        truth += labels.tolist()
-    accuracy = sum(t == g for t, g in zip(truth, guess)) / len(truth)
-    return accuracy, f1_score(truth, guess, average="macro")
+    loader = DataLoader(Photos(rows, eval_transform), T["batch_size"] * 2, num_workers=T["workers"])
+    guess = []
+    for images, _ in loader:
+        with torch.autocast(device, enabled=device == "cuda"):
+            guess += model(images.to(device)).argmax(1).cpu().tolist()
+    truth = [CLASSES.index(r["label"]) for r in rows]
+    scores = {}
+    for name, keep in (("lab", lambda r: r["domain"] == "lab" and r["label"] != OTHER),
+                       ("field", lambda r: r["domain"] == "field" and r["label"] != OTHER),
+                       ("other", lambda r: r["label"] == OTHER)):
+        idx = [i for i, r in enumerate(rows) if keep(r)]
+        if idx:
+            scores[name] = f1_score([truth[i] for i in idx], [guess[i] for i in idx], average="macro",
+                                    labels=sorted({truth[i] for i in idx}), zero_division=0)
+    scores["accuracy"] = sum(t == g for t, g in zip(truth, guess)) / len(truth)
+    scores["score"] = sum(scores[k] for k in ("lab", "field", "other") if k in scores) / 3
+    return scores
 
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--arch", default="efficientnet_b3")
+    parser.add_argument("--epochs", type=int, default=T["epochs"])
+    parser.add_argument("--lab-only", action="store_true")
+    parser.add_argument("--no-other", action="store_true")
+    parser.add_argument("--out", default="models")
+    parser.add_argument("--name", default=None)
     parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--max-batches", type=int, default=0, help="stop each epoch early, for a quick check")
+    parser.add_argument("--photos-per-epoch", type=int, default=T["photos_per_epoch"])
     args = parser.parse_args()
+    name = args.name or args.arch + ("_labonly" if args.lab_only else "") + ("_noother" if args.no_other else "")
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
 
     torch.manual_seed(CONFIG["data"]["seed"])
     device = get_device()
-    train_loader = make_loader("train", train_transform, shuffle=True)
-    val_loader = make_loader("val", eval_transform, shuffle=False)
-    classes = train_loader.dataset.classes
+    train_rows = read_manifest("train", args.lab_only, args.no_other)
+    val_rows = read_manifest("val", args.lab_only, args.no_other)
+    loader = DataLoader(Photos(train_rows, strong_transform), T["batch_size"], num_workers=T["workers"],
+                        sampler=balanced_sampler(train_rows, args.photos_per_epoch), drop_last=True,
+                        pin_memory=device == "cuda", persistent_workers=T["workers"] > 0)
 
-    # Rare classes get a larger weight, so the model does not ignore them.
-    counts = Counter(label for _, label in train_loader.dataset.items)
-    weights = torch.tensor([counts[i] ** -0.5 for i in range(len(classes))])
-    weights = (weights / weights.mean()).to(device)
-
-    model = build_model(len(classes), pretrained=True).to(device)
-    loss_fn = nn.CrossEntropyLoss(weight=weights, label_smoothing=T["label_smoothing"])
+    model = build_model(len(CLASSES), pretrained=True, arch=args.arch).to(device)
+    ema = AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(T["ema_decay"]))
+    loss_fn = nn.CrossEntropyLoss(label_smoothing=T["label_smoothing"])
     optimizer = torch.optim.AdamW(model.parameters(), lr=T["learning_rate"], weight_decay=T["weight_decay"])
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T["epochs"] * len(train_loader))
-    use_amp = device == "cuda"  # mixed precision helps on NVIDIA, but is slower on a Mac
-    scaler = torch.amp.GradScaler(enabled=use_amp)
+    steps = args.epochs * len(loader)
+    warmup = len(loader)  # one epoch of slowly rising learning rate, then a cosine decrease
+    scheduler = torch.optim.lr_scheduler.LambdaLR(
+        optimizer, lambda s: min(1.0, (s + 1) / warmup) * 0.5 * (1 + math.cos(math.pi * min(s, steps) / steps)))
+    scaler = torch.amp.GradScaler(enabled=device == "cuda")
 
-    best_file = path(CONFIG["model"]["lab_checkpoint"])
-    last_file = best_file.with_name("last.pt")
-    start, best_f1 = 0, 0.0
-    if args.resume and last_file.exists():
-        saved = torch.load(last_file, map_location=device, weights_only=True)
+    last, best_file = out / f"{name}_last.pt", out / f"{name}.pt"
+    start, best = 0, -1.0
+    if args.resume and last.exists():
+        saved = torch.load(last, map_location=device, weights_only=True)
         model.load_state_dict(saved["model"])
+        ema.load_state_dict(saved["ema"])
         optimizer.load_state_dict(saved["optimizer"])
         scheduler.load_state_dict(saved["scheduler"])
-        start, best_f1 = saved["epoch"], saved["best_f1"]
+        start, best = saved["epoch"], saved["best"]
 
-    print(f"device={device} train={len(train_loader.dataset)} val={len(val_loader.dataset)}", flush=True)
-    for epoch in range(start, T["epochs"]):
+    print(f"{name}: device={device} train={len(train_rows)} val={len(val_rows)} "
+          f"per_epoch={args.photos_per_epoch} epochs={args.epochs}", flush=True)
+    for epoch in range(start, args.epochs):
         model.train()
-        began, total, seen = time.time(), 0.0, 0
-        for step, (images, labels) in enumerate(train_loader, 1):
-            images, labels = images.to(device), labels.to(device)
-            optimizer.zero_grad()
-            with torch.autocast(device, enabled=use_amp):
+        began, total = time.time(), 0.0
+        for step, (images, labels) in enumerate(loader, 1):
+            images, labels = images.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+            optimizer.zero_grad(set_to_none=True)
+            with torch.autocast(device, enabled=device == "cuda"):
                 loss = loss_fn(model(images), labels)
             scaler.scale(loss).backward()
             scaler.step(optimizer)
             scaler.update()
             scheduler.step()
-            total, seen = total + loss.item() * len(labels), seen + len(labels)
-            if step % 100 == 0:
-                speed = seen / (time.time() - began)
-                print(f"  epoch {epoch + 1} step {step}/{len(train_loader)} loss={total / seen:.3f} "
-                      f"{speed:.1f} images/s", flush=True)
-            if step == args.max_batches:
-                break
-
-        accuracy, f1 = validate(model, val_loader, device)
-        print(f"epoch {epoch + 1}/{T['epochs']} loss={total / seen:.4f} val_accuracy={accuracy:.4f} "
-              f"val_f1={f1:.4f} minutes={(time.time() - began) / 60:.1f}", flush=True)
-        if args.max_batches:
-            continue  # quick check only, do not save
-        if f1 > best_f1:
-            best_f1 = f1
-            torch.save({"model": model.state_dict(), "classes": classes}, best_file)
-        torch.save({"model": model.state_dict(), "optimizer": optimizer.state_dict(),
-                    "scheduler": scheduler.state_dict(), "epoch": epoch + 1, "best_f1": best_f1}, last_file)
+            ema.update_parameters(model)
+            total += loss.item()
+        scores = validate(ema.module, val_rows, device)
+        print(f"epoch {epoch + 1}/{args.epochs} loss={total / len(loader):.4f} "
+              + " ".join(f"{k}={v:.4f}" for k, v in scores.items())
+              + f" minutes={(time.time() - began) / 60:.1f}", flush=True)
+        if scores["score"] > best:
+            best = scores["score"]
+            torch.save({"model": ema.module.state_dict(), "classes": CLASSES, "arch": args.arch,
+                        "val": scores, "epoch": epoch + 1}, best_file)
+        torch.save({"model": model.state_dict(), "ema": ema.state_dict(), "optimizer": optimizer.state_dict(),
+                    "scheduler": scheduler.state_dict(), "epoch": epoch + 1, "best": best}, last)
+    print("best validation score", round(best, 4), "saved to", best_file)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,8 @@
-"""Diagnosis of one photo: prediction, confidence check, Grad-CAM heatmap and severity."""
+"""Diagnosis of one photo: crop and disease, calibrated confidence, safety gate, Grad-CAM heatmap, severity.
+
+The farmer does not choose the crop: the model recognises crop and disease together.
+A 16th answer, "not one of our 15", lets it refuse other crops and photos that are not leaves.
+"""
 from functools import lru_cache
 
 import numpy as np
@@ -9,23 +13,31 @@ from PIL import Image
 from .config import CONFIG
 from .model import eval_transform, load_trained_model
 
-CROPS = {"tomato": "Tomato", "potato": "Potato", "pepper": "Pepper,_bell"}
+OTHER = "Other___not_supported"
+UNCERTAIN = "UNCERTAIN__needs_review"          # the report's name for a gated (unsure) diagnosis
+CROP_NAMES = {"Tomato": "tomato", "Potato": "potato", "Pepper,_bell": "pepper"}
 # These keep the leaf mostly green, so measuring spots by colour would mislead.
 NO_SEVERITY = ("healthy", "Virus", "virus", "mite")
 
 
 @lru_cache
 def trained_model():
+    """(model, class names, extras). Extras hold the temperature and threshold found by evaluate.py."""
     return load_trained_model("cpu")
 
 
+def threshold():
+    found = trained_model()[2].get("threshold")
+    return float(found) if found else CONFIG["gate"]["threshold"]
+
+
 def predict_with_heatmap(image):
-    """Return (class names, probabilities, heatmap from 0 to 1).
+    """Return (class names, calibrated probabilities, heatmap from 0 to 1).
 
     Grad-CAM: take the last convolution layer, and weight each of its feature maps
     by how strongly it pushed the model towards the predicted class.
     """
-    model, classes = trained_model()
+    model, classes, extras = trained_model()
     features = model.features(eval_transform(image).unsqueeze(0))
     features.retain_grad()
     scores = model.classifier(torch.flatten(model.avgpool(features), 1))
@@ -34,7 +46,8 @@ def predict_with_heatmap(image):
     weights = features.grad.mean(dim=(2, 3), keepdim=True)
     heatmap = (weights * features).sum(dim=1)[0].clamp(min=0).detach()
     model.zero_grad()
-    return classes, scores.softmax(1)[0].detach().numpy(), (heatmap / (heatmap.max() + 1e-8)).numpy()
+    probabilities = (scores / extras.get("temperature", 1.0)).softmax(1)[0].detach().numpy()
+    return classes, probabilities, (heatmap / (heatmap.max() + 1e-8)).numpy()
 
 
 def draw_heatmap(image, heatmap):
@@ -57,26 +70,36 @@ def estimate_severity(image):
     return {"percent": percent, "level": "mild" if percent < 15 else "moderate" if percent < 40 else "severe"}
 
 
-def check_confidence(label, confidence, crop):
-    """The safety gate. Returns the reason to stop, or None if it is safe to continue."""
-    if confidence < CONFIG["gate"]["threshold"]:
+def check_confidence(label, confidence, limit):
+    """The safety gate. Returns the reason to stop, or None if it is safe to give advice."""
+    if label == OTHER:
+        return "not_supported"
+    if confidence < limit:
         return "low_confidence"
-    if not label.startswith(CROPS[crop] + "___"):
-        return "crop_mismatch"
     return None
 
 
-def diagnose(image, crop):
+def crop_of(label):
+    return CROP_NAMES.get(label.split("___")[0])
+
+
+def diagnose(image):
     image = image.convert("RGB")
     classes, probabilities, heatmap = predict_with_heatmap(image)
-    best = int(probabilities.argmax())
-    label, confidence = classes[best], float(probabilities[best])
-    healthy = label.endswith("healthy")
+    order = np.argsort(-probabilities)
+    label, confidence = classes[order[0]], float(probabilities[order[0]])
+    limit = threshold()
+    stopped = check_confidence(label, confidence, limit)
     return {
         "label": label,
+        "status": "ok" if stopped is None else "not_supported" if stopped == "not_supported" else UNCERTAIN,
+        "crop": crop_of(label),
         "confidence": round(confidence, 4),
-        "healthy": healthy,
-        "stopped_because": check_confidence(label, confidence, crop),
-        "severity": None if label.endswith(NO_SEVERITY) else estimate_severity(image),
+        "threshold": round(limit, 4),
+        "alternatives": [{"label": classes[i], "confidence": round(float(probabilities[i]), 4)}
+                         for i in order[1:3] if classes[i] != OTHER],
+        "healthy": label.endswith("healthy"),
+        "stopped_because": stopped,
+        "severity": None if stopped == "not_supported" or label.endswith(NO_SEVERITY) else estimate_severity(image),
         "heatmap": draw_heatmap(image, heatmap),
     }

@@ -3,6 +3,12 @@
 app:
   port: 8010               # change this if another program already uses it
 
+dataset:                   # the multi-source dataset (python -m agrisaarthi.datasets)
+  raw: data/raw
+  images: data/images
+  manifest: data/manifest.csv
+  max_side: 448
+
 data:
   images: data/plantvillage/raw/color
   leaf_map: data/plantvillage/leaf-map.json
@@ -17,23 +23,19 @@ model:
   dropout: 0.3
 
 train:
-  epochs: 5
-  batch_size: 8            # 8 fits a 16 GB Mac. Use 32 on a Colab T4 GPU.
-  learning_rate: 0.0001
-  weight_decay: 0.01
+  epochs: 20
+  batch_size: 32           # for a T4 GPU on Colab
+  photos_per_epoch: 24000  # drawn with balanced sampling each epoch
+  learning_rate: 0.0003
+  weight_decay: 0.05
   label_smoothing: 0.05
-  workers: 3
-
-field:                     # second training step, on real farm photos
-  images: data/plantdoc
-  splits: data/field_splits.csv
-  epochs: 5
-  repeat: 4                # each field photo is seen 4 times per epoch, changed a little each time
-  lab_photos_per_class: 200
-  learning_rate: 0.0001
+  ema_decay: 0.999         # the saved model is a running average of the weights
+  domain_share: {lab: 0.45, field: 0.45, nonplant: 0.10}
+  workers: 2
 
 gate:
-  threshold: 0.70          # below this: no advice, suggest an expert
+  threshold: 0.70          # used only until a calibrated model sets its own threshold
+  target_risk: 0.05        # the threshold is chosen so at most 5% of answered field photos are wrong
 
 rag:
   folder: knowledge_base

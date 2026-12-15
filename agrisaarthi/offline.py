@@ -37,7 +37,7 @@ def make():
 
     from .model import load_trained_model
 
-    model, classes = load_trained_model("cpu")
+    model, classes, _ = load_trained_model("cpu")
     big, ready = SMALL.with_name("efficientnet_b3.onnx"), SMALL.with_name("ready.onnx")
     size = CONFIG["model"]["image_size"]
     torch.onnx.export(model, (torch.zeros(1, 3, size, size),), str(big), input_names=["image"],

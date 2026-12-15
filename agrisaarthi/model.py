@@ -35,28 +35,27 @@ def get_device():
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
-def build_model(num_classes, pretrained):
-    """EfficientNet-B3 with a new final layer for our classes."""
-    weights = models.EfficientNet_B3_Weights.IMAGENET1K_V1 if pretrained else None
-    model = models.efficientnet_b3(weights=weights)
-    model.classifier = nn.Sequential(
-        nn.Dropout(CONFIG["model"]["dropout"]),
-        nn.Linear(model.classifier[1].in_features, num_classes),
-    )
+def build_model(num_classes, pretrained, arch="efficientnet_b3"):
+    """EfficientNet-B3 (main model) or a comparison model, with a new final layer for our classes."""
+    if arch == "efficientnet_b3":
+        model = models.efficientnet_b3(weights=models.EfficientNet_B3_Weights.IMAGENET1K_V1 if pretrained else None)
+        model.classifier = nn.Sequential(nn.Dropout(CONFIG["model"]["dropout"]),
+                                         nn.Linear(model.classifier[1].in_features, num_classes))
+    elif arch == "mobilenet_v3_large":
+        model = models.mobilenet_v3_large(weights=models.MobileNet_V3_Large_Weights.IMAGENET1K_V2 if pretrained else None)
+        model.classifier[-1] = nn.Linear(model.classifier[-1].in_features, num_classes)
+    elif arch == "resnet50":
+        model = models.resnet50(weights=models.ResNet50_Weights.IMAGENET1K_V2 if pretrained else None)
+        model.fc = nn.Sequential(nn.Dropout(CONFIG["model"]["dropout"]), nn.Linear(model.fc.in_features, num_classes))
+    else:
+        raise ValueError(arch)
     return model
 
 
-def model_to_test():
-    """Add the word "lab" to a test command to measure the model from before field practice."""
-    name = "lab" if "lab" in sys.argv else "final"
-    reports = path("reports") / f"{name}_model"
-    reports.mkdir(parents=True, exist_ok=True)
-    return CONFIG["model"]["lab_checkpoint" if name == "lab" else "checkpoint"], reports
-
-
 def load_trained_model(device="cpu", checkpoint=CONFIG["model"]["checkpoint"]):
-    """Return (model, class names) from a saved checkpoint."""
+    """Return (model, class names, extras) from a saved checkpoint. Extras hold the temperature and threshold."""
     saved = torch.load(path(checkpoint), map_location=device, weights_only=True)
-    model = build_model(len(saved["classes"]), pretrained=False)
+    model = build_model(len(saved["classes"]), pretrained=False, arch=saved.get("arch", "efficientnet_b3"))
     model.load_state_dict(saved["model"])
-    return model.to(device).eval(), saved["classes"]
+    extras = {"temperature": saved.get("temperature", 1.0), "threshold": saved.get("threshold"), "arch": saved.get("arch")}
+    return model.to(device).eval(), saved["classes"], extras
