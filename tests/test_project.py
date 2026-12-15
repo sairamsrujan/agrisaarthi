@@ -10,7 +10,7 @@ from PIL import Image
 
 from agrisaarthi import advisor, app as web, diagnose as web_diagnose, rag, store, weather
 from agrisaarthi.config import CONFIG, path
-from agrisaarthi.datasets import unseen_crop
+from agrisaarthi.datasets import assign_splits, unseen_crop
 from agrisaarthi.diagnose import check_confidence, estimate_severity
 from agrisaarthi.model import ARCHS, build_model
 
@@ -55,6 +55,18 @@ def test_unseen_crops_are_found_in_every_source():
     assert unseen_crop("plantvillage/Orange___Haunglongbing__Citrus_greening___x.jpg")
     assert not unseen_crop("plantvillage/Tomato___healthy__x.jpg")
     assert not unseen_crop("plantwild/tomato_leaf__orange_light.jpg")  # only the class part of the name counts
+
+
+def test_adding_a_dataset_does_not_move_other_photos():
+    def rows_of(groups):
+        return [{"file": f"{g}.jpg", "source": "x", "domain": "field", "label": "Tomato___healthy", "group": g, "split": ""}
+                for g in groups]
+    before = rows_of([f"a{i}" for i in range(200)])
+    after = before + rows_of([f"b{i}" for i in range(300)])
+    split_of = lambda rows: {r["group"]: r["split"] for r in assign_splits(rows, [[i] for i in range(len(rows))])[0]}  # noqa: E731
+    old, new = split_of(before), split_of(after)
+    assert all(new[g] == s for g, s in old.items())
+    assert {"train", "val", "test"} == set(old.values())
 
 
 def test_multi_source_dataset_has_no_leaks():

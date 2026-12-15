@@ -8,6 +8,7 @@ from another dataset) can never be in both training and testing.
 Run on Colab (needs about 20 GB of disk):  python -m agrisaarthi.datasets
 """
 import csv
+import hashlib
 import io
 import json
 import random
@@ -368,8 +369,10 @@ def merge_near_duplicates(rows, max_distance=4):
 
 def assign_splits(rows, clusters):
     """Each cluster gets one split. Clusters with two different labels are dropped (nobody knows which is right).
-    A cluster touching a test photo goes to test, so a copy of a test photo is never trained on."""
-    rng, kept, dropped = random.Random(CONFIG["data"]["seed"]), [], 0
+    A cluster touching a test photo goes to test, so a copy of a test photo is never trained on.
+    Otherwise the split comes from a hash of the cluster's group names (with the seed), not from a running random
+    number, so adding a new dataset later never moves the other photos between train and test."""
+    kept, dropped = [], 0
     order = {"heldout": 0, "test": 1, "val": 2, "train": 3, "": 4}
     for members in clusters:
         labels = {rows[i]["label"] for i in members}
@@ -378,7 +381,8 @@ def assign_splits(rows, clusters):
             continue
         fixed = min((rows[i]["split"] for i in members), key=order.get)
         if not fixed:
-            x = rng.random()
+            name = f"{CONFIG['data']['seed']}:{min(rows[i]['group'] for i in members)}"
+            x = int(hashlib.md5(name.encode()).hexdigest(), 16) / 16 ** 32   # a fixed number from 0 to 1
             fixed = "test" if x < 0.15 else "val" if x < 0.25 else "train"
         for i in members:
             kept.append({**rows[i], "split": fixed})
