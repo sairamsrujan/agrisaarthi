@@ -1,18 +1,26 @@
 {
-  "questions": 30,
-  "right_disease_first": 0.767,
+  "questions": 50,
+  "right_disease_first": 0.78,
   "right_disease_in_top_5": 1.0,
-  "mean_reciprocal_rank": 0.837,
+  "mean_reciprocal_rank": 0.857,
+  "disease_questions": 30,
+  "disease_right_file_first": 0.733,
+  "general_questions": 20,
+  "general_right_file_first": 0.85,
   "app_search_needed_sections_found": 1.0,
   "app_search_missing": {},
   "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
   "not_first": [
-    "White powder under potato leaves in cool rainy weather  -> first: Potato___Early_blight, right one at: 3",
+    "White powder under potato leaves in cool rainy weather  -> first: General___Potato, right one at: 4",
     "Brown target-like rings on the bottom leaves of my tomato plants  -> first: Tomato___Target_Spot, right one at: 3",
     "Old tomato leaves going yellow with dark concentric spots, and marks on the stem near the soil  -> first: Tomato___Leaf_Mold, right one at: 4",
     "Big pale green wet patches on tomato leaves that spread very fast, white mould underneath in the morning  -> first: Tomato___Leaf_Mold, right one at: 5",
     "Tomato leaves covered in tiny spots with a pale middle, lots of leaves falling, plants weak  -> first: Tomato___Target_Spot, right one at: 4",
     "My tomato has brown leaf spots and I used a lot of urea, does too much nitrogen make it worse?  -> first: Tomato___healthy, right one at: 4",
-    "New tomato leaves are crinkled and rolled with no flowers, how do I protect the nursery from whitefly?  -> first: Tomato___healthy, right one at: 2"
+    "New tomato leaves are crinkled and rolled with no flowers, how do I protect the nursery from whitefly?  -> first: Tomato___healthy, right one at: 2",
+    "Should I pull out the Indian mallow weed around my tomato field?  -> first: General___Tomato, right one at: 2",
+    "Which flowers can I grow around the tomato field to bring friendly insects?  -> first: Tomato___Spider_mites Two-spotted_spider_mite, right one at: 2",
+    "What kind of seed potatoes should I buy for planting?  -> first: Potato___Late_blight, right one at: 2",
+    "How often should I irrigate bell pepper?  -> first: Pepper,_bell___healthy, right one at: 3"
   ]
 }

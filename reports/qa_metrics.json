@@ -1,0 +1,181 @@
+{
+  "questions": 67,
+  "answerable": 50,
+  "unanswerable": 17,
+  "right_file_first": 0.78,
+  "right_file_in_top_5": 1.0,
+  "disease_right_file_first": 0.733,
+  "general_right_file_first": 0.85,
+  "min_score_in_config": 0.5,
+  "min_score_best_on_these_questions": 0.5,
+  "balanced_accuracy_of_best": 0.98,
+  "unanswerable_refused_by_search": 1.0,
+  "answerable_wrongly_refused_by_search": 0.04,
+  "best_scores_answerable": [
+    0.446,
+    0.662,
+    0.794
+  ],
+  "best_scores_unanswerable": [
+    0.197,
+    0.347,
+    0.479
+  ],
+  "llm_answers": 12,
+  "llm_answered_not_refused": 1.0,
+  "llm_answers_grounded_share": 0.942,
+  "llm_answers_cite_right_file": 1.0,
+  "unanswerable_past_search": 0,
+  "unanswerable_refused_by_llm": 0,
+  "unanswerable_refused_end_to_end": 1.0,
+  "written_by": {
+    "Google AI Studio (gemini-3.1-flash-lite)": 12
+  },
+  "examples": [
+    {
+      "question": "My capsicum leaves have small wet-looking spots that turn brown with a yellow edge and the leaves are dropping",
+      "expected": "Pepper,_bell___Bacterial_spot",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "Your capsicum has bacterial leaf spot disease [1].\nRemove and destroy all the badly affected and fallen leaves [2].\nKeep your field clean and avoid overhead watering [2].\nDo not work among the plants when they are wet [2].\nWarm, humid weather and rain help this disease spread [3].",
+      "cited": [
+        "[1] Bell pepper (capsicum) bacterial leaf spot - Symptoms",
+        "[2] Bell pepper (capsicum) bacterial leaf spot - Treatment now",
+        "[3] Bell pepper (capsicum) bacterial leaf spot - Spread and weather"
+      ],
+      "grounded_share": 1.0
+    },
+    {
+      "question": "Lower potato leaves getting black ring spots in warm wet weather while the tubers are growing",
+      "expected": "Potato___Early_blight",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "Your potato plants likely have early blight [1].\nSmall black spots with target-like rings appear on older leaves during tuber growth [1].\nRemove the affected lower leaves and any infected plant waste from your field [4].\nDestroy these infected parts far away from your crops [4].\nTry to keep the leaves dry to help manage the disease [4].",
+      "cited": [
+        "[1] Potato early blight - Symptoms",
+        "[4] Potato early blight - Treatment now"
+      ],
+      "grounded_share": 0.8
+    },
+    {
+      "question": "Blight showed up on my potatoes about ten days after a week of very humid weather",
+      "expected": "Potato___Late_blight",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "Your potatoes likely have late blight because of the recent humid weather [2].\nThis disease often appears ten days after a week of high humidity [2].\nThe leaves may look blistered or burned and then turn brown or black [1].\nA white growth can also appear under the leaves [1].",
+      "cited": [
+        "[1] Potato late blight - Symptoms",
+        "[2] Potato late blight - Spread and weather"
+      ],
+      "grounded_share": 1.0
+    },
+    {
+      "question": "Old tomato leaves going yellow with dark concentric spots, and marks on the stem near the soil",
+      "expected": "Tomato___Early_blight",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "Your tomato plants likely have early blight [4].\nThis disease causes small black spots on older, lower leaves [4].\nThe spots grow into rings that look like a target, and the area around them turns yellow [4].\nYou may also see these ringed spots on the stems [4].",
+      "cited": [
+        "[4] Tomato early blight - Symptoms"
+      ],
+      "grounded_share": 1.0
+    },
+    {
+      "question": "Humidity is high inside the greenhouse and the lower tomato leaves have a fuzzy green-brown coat below",
+      "expected": "Tomato___Leaf_Mold",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "Your tomato plants have leaf mold because of the high humidity [1].\nYou must remove all the infected leaves from your plants [3].\nOpen the sides of your polyhouse and run fans to lower the humidity [3].\nAvoid watering from above to keep the leaves dry [3].\nDo not put the diseased leaves into your compost pile [2].",
+      "cited": [
+        "[1] Tomato leaf mold - Spread and weather",
+        "[2] Tomato leaf mold - Organic options",
+        "[3] Tomato leaf mold - Treatment now"
+      ],
+      "grounded_share": 1.0
+    },
+    {
+      "question": "Very small red insects under tomato leaves in hot dry weather, leaves speckled",
+      "expected": "Tomato___Spider_mites Two-spotted_spider_mite",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "These small red insects are likely spider mites, which thrive in hot weather [1].\nThey cause leaves to turn reddish brown and bronze, sometimes with fine silk webbing [1].\nYou should look under the leaves for these mites and remove any badly affected plants [3].\nKeep your field clean to help manage the problem [3].",
+      "cited": [
+        "[1] Tomato spider mites - Symptoms",
+        "[3] Tomato spider mites - Treatment now"
+      ],
+      "grounded_share": 0.5
+    },
+    {
+      "question": "New tomato leaves are crinkled and rolled with no flowers, how do I protect the nursery from whitefly?",
+      "expected": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "Raise your nursery under a net to keep whiteflies away [2].\nUse yellow sticky traps to notice the insects early [1].\nGrow peppermint nearby to repel the whiteflies [2].\nPull out and destroy any plants that show signs of leaf curl [2].\nAsk your local agriculture officer before using any insecticides [2].",
+      "cited": [
+        "[1] Healthy tomato leaf - Prevention",
+        "[2] Tomato crop care (general) - Whitefly and leaf curl virus"
+      ],
+      "grounded_share": 1.0
+    },
+    {
+      "question": "A virus is spreading in my tomato field through the workers' hands, how do I stop it?",
+      "expected": "Tomato___Tomato_mosaic_virus",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "The virus spreads through your hands, tools, and clothes when you touch plants [1].\nYou must wash your hands and tools thoroughly before touching any healthy plants [4].\nCarefully remove all infected plants from your field and destroy them immediately [4].\nKeeping your hands and tools clean is an effective organic way to stop the spread [3].",
+      "cited": [
+        "[1] Tomato mosaic virus - Spread and weather",
+        "[3] Tomato mosaic virus - Organic options",
+        "[4] Tomato mosaic virus - Treatment now"
+      ],
+      "grounded_share": 1.0
+    },
+    {
+      "question": "What should I treat tomato seeds with before sowing them?",
+      "expected": "General___Tomato",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "You should treat your tomato seeds before sowing to protect them from diseases and pests [1].\nUse biological products like Trichoderma or Pseudomonas fluorescens about 24 hours before sowing [1], [2].\nYou can also use the biofertilizer Azospirillum just before you sow the seeds [2].\nIf you want to use a chemical treatment, please ask your local agriculture officer for the current product and dose [1].",
+      "cited": [
+        "[1] Tomato crop care (general) - Seed treatment",
+        "[2] Tomato crop care (general) - Seed treatment (Tamil Nadu guide)"
+      ],
+      "grounded_share": 1.0
+    },
+    {
+      "question": "Which flowers can I grow around the tomato field to bring friendly insects?",
+      "expected": "General___Tomato",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "You can grow marigold, sunflower, or coriander-family plants near your tomato field to attract helpful insects [1].\nPlanting flowers on the field borders and bunds helps feed friendly insects like ladybird beetles, lacewings, and spiders [2].\nYou should also leave nectar weeds like Tridax on the bunds to support these insects [2].\nSowing a border of African marigold can also act as a trap crop for the fruit borer [2].",
+      "cited": [
+        "[1] Tomato spider mites - Prevention",
+        "[2] Tomato crop care (general) - Traps and friendly insects"
+      ],
+      "grounded_share": 1.0
+    },
+    {
+      "question": "How deep should I plant the potato seed tubers?",
+      "expected": "General___Potato",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "You should plant your potato seed tubers about 10 cm deep. [1]\nThis depth helps to protect the tubers from the potato tuber moth. [1]\nFor information on chemical tuber treatments, ask your local agriculture officer. [1]",
+      "cited": [
+        "[1] Potato crop care (general) - Seed tubers and seed treatment"
+      ],
+      "grounded_share": 1.0
+    },
+    {
+      "question": "Which insect spreads the mosaic virus in capsicum?",
+      "expected": "General___Pepper,_bell",
+      "refused": false,
+      "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
+      "answer": "Aphids are the insects that spread the Cucumber mosaic virus in capsicum [1].\nThese aphids include Myzus persicae, Aphis gossypii and Aphis craccivora [1].\nYou can grow four rows of maize or sorghum around your field to stop these aphids [1].\nFor any insecticide, please ask your local agriculture officer for the current product and dose [3].",
+      "cited": [
+        "[1] Capsicum crop care (general) - Mosaic viruses and their carriers",
+        "[3] Capsicum crop care (general) - Thrips and aphids"
+      ],
+      "grounded_share": 1.0
+    }
+  ]
+}

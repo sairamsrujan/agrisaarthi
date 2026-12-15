@@ -95,6 +95,15 @@ phrases:
     en: The air is very humid, so leaf diseases can spread faster. Check your plants daily.
     te: గాలిలో తేమ ఎక్కువగా ఉంది, కాబట్టి ఆకు తెగుళ్లు వేగంగా వ్యాపించవచ్చు. రోజూ మొక్కలను పరిశీలించండి.
     hi: हवा में नमी बहुत है, इसलिए पत्तियों के रोग तेजी से फैल सकते हैं। रोज पौधों की जांच करें।
+  # Used by the question-and-answer section (qa.py)
+  qa_not_found:
+    en: Sorry, the answer to this question is not in my knowledge base. Please call the Kisan Call Centre on 1800-180-1551 (free call).
+    te: క్షమించండి, ఈ ప్రశ్నకు సమాధానం నా దగ్గర ఉన్న సమాచారంలో లేదు. దయచేసి కిసాన్ కాల్ సెంటర్‌కు 1800-180-1551 (ఉచిత కాల్) నంబర్‌కు ఫోన్ చేయండి.
+    hi: माफ़ कीजिए, इस सवाल का जवाब मेरी जानकारी में नहीं है। कृपया किसान कॉल सेंटर को 1800-180-1551 (मुफ़्त कॉल) पर फ़ोन करें।
+  qa_no_ai:
+    en: "The AI helper is not available right now. This is what the guide says:"
+    te: "ఇప్పుడు AI సహాయకుడు అందుబాటులో లేదు. మార్గదర్శిలో ఇలా ఉంది (ఆంగ్లంలో):"
+    hi: "अभी AI सहायक उपलब्ध नहीं है। गाइड में यह लिखा है (अंग्रेज़ी में):"
 
 diseases:
   "Pepper,_bell___Bacterial_spot":

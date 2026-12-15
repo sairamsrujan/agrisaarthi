@@ -51,7 +51,7 @@ def read_chunks():
             yield {
                 "id": f"{file.stem}-{heading}",
                 "text": f"{info['title']} - {heading}: {text.strip()}",
-                "meta": {"label": info["label"], "section": heading, "source": source, "url": url},
+                "meta": {"label": info["label"], "title": info["title"], "section": heading, "source": source, "url": url},
             }
 
 
@@ -84,22 +84,31 @@ NEEDED = {"Treatment now", "Prevention", "Organic options"}
 def measure():
     """How well does the search find things? Uses the questions in tests/retrieval_questions.yaml."""
     questions = yaml.safe_load(path("tests/retrieval_questions.yaml").read_text(encoding="utf-8"))
-    ranks, misses = [], []  # rank = position of the first chunk from the right disease, 0 = not found
+    questions = [q for q in questions if q["label"]]  # label null = not in the knowledge base (see qa.py)
+    ranks, misses = [], []  # rank = position of the first chunk from the right file, 0 = not found
     for q in questions:
         labels = [r["label"] for r in search(q["question"], top_k=5)]
-        ranks.append(labels.index(q["label"]) + 1 if q["label"] in labels else 0)
+        right = [q["label"], *q.get("also", [])]  # "also" = another file that holds the same answer
+        ranks.append(next((i + 1 for i, label in enumerate(labels) if label in right), 0))
         if ranks[-1] != 1:
             misses.append(f"{q['question']}  -> first: {labels[0]}, right one at: {ranks[-1] or 'not found'}")
+    general = [rank for q, rank in zip(questions, ranks) if q["label"].startswith("General___")]
+    disease = [rank for q, rank in zip(questions, ranks) if not q["label"].startswith("General___")]
 
     # The app searches inside the diagnosed disease; does it get the sections a farmer needs?
     books = yaml.safe_load(path("knowledge_base/advice.yaml").read_text(encoding="utf-8"))["diseases"]
     found = {label: NEEDED & {r["section"] for r in search(APP_QUESTION.format(name=books[label]["name"]["en"]), label)}
              for label in books}
+    # "right_disease_first" now counts the general questions too (right file first); the old name is kept.
     return {
         "questions": len(questions),
         "right_disease_first": round(sum(r == 1 for r in ranks) / len(ranks), 3),
         "right_disease_in_top_5": round(sum(r > 0 for r in ranks) / len(ranks), 3),
         "mean_reciprocal_rank": round(sum(1 / r for r in ranks if r) / len(ranks), 3),
+        "disease_questions": len(disease),
+        "disease_right_file_first": round(sum(r == 1 for r in disease) / max(len(disease), 1), 3),
+        "general_questions": len(general),
+        "general_right_file_first": round(sum(r == 1 for r in general) / max(len(general), 1), 3),
         "app_search_needed_sections_found": round(sum(map(len, found.values())) / (len(NEEDED) * len(found)), 3),
         "app_search_missing": {label: sorted(NEEDED - got) for label, got in found.items() if NEEDED - got},
         "embedding_model": R["embedding_model"],

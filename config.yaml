@@ -42,6 +42,11 @@ rag:
   top_k: 7                # a disease file has 6-7 sections, so the AI gets all of it, most relevant first.
                            # With 4 or 5, some diseases missed Prevention or the state guide.
 
+qa:                        # the question-and-answer section (agrisaarthi/qa.py)
+  top_k: 4                 # chunks given to the AI for one question
+  min_score: 0.50          # below this search score: polite refusal. Chosen from data by
+                           # python -m agrisaarthi.qa test (see reports/qa_metrics.json)
+
 # Tried from top to bottom. If one fails, the next one is used.
 # If all fail, the app shows the pre-written advice. Every service here is free.
 # Two models "think" before answering; "extra" keeps that short, or they run out of space.
