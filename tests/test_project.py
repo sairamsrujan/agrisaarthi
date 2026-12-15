@@ -92,6 +92,23 @@ def test_search_finds_the_right_disease():
     assert rag.search("webbing and tiny pests under tomato leaf")[0]["label"].startswith("Tomato___Spider_mites")
 
 
+def test_search_quality_has_not_dropped():
+    """Measured 2026-12-15: 77% right first, 100% in the top 5, all 45 needed sections."""
+    results = rag.measure()
+    assert results["right_disease_first"] >= 0.75 and results["mean_reciprocal_rank"] >= 0.8
+    assert results["app_search_needed_sections_found"] == 1.0
+
+
+def test_state_guide_is_shown_as_its_own_source():
+    found = rag.search("seed tubers, ground creepers and resistant varieties", "Potato___Late_blight")
+    state = [r for r in found if r["section"] == "State guide (Tamil Nadu)"]
+    assert state and "Tamil Nadu" in state[0]["source"] and state[0]["url"].endswith("HORTICULTURE.pdf")
+    assert "Source:" not in state[0]["text"]
+    for label in ("Potato___Late_blight", "Potato___Early_blight", "Tomato___Tomato_Yellow_Leaf_Curl_Virus"):
+        found = rag.search(rag.APP_QUESTION.format(name=label), label)  # what the app retrieves
+        assert "State guide (Tamil Nadu)" in {r["section"] for r in found}, label
+
+
 # ---- LLM checks and fallback ----
 
 @pytest.mark.parametrize("reply, language, problem", [
@@ -99,24 +116,43 @@ def test_search_finds_the_right_disease():
     (GOOD_TELUGU, "hi", "wrong language"),
     (GOOD_TELUGU + "\n5. 400 గ్రా మందు కలపండి.", "te", "contains a chemical dose"),
     ("1. " + "నింపిన పత్రాలన్ని నింపండి " * 5 + "\n2. నింపిన పత్రాలన్ని\n3. పత్రాలన్ని నింపండి", "te", "repeats itself"),
-    ("ok", "en", "wrong length")])
+    ("ok", "en", "wrong length"),
+    (GOOD_TELUGU.replace("నీరు", "现在的 నీరు"), "te", "mixed scripts"),
+    (GOOD_TELUGU.replace("నీరు", "पानी"), "te", "mixed scripts")])
 def test_bad_llm_replies_are_rejected(reply, language, problem):
     assert advisor.problem_with(advisor.clean_steps(reply), language) == problem
 
 
 def test_next_provider_is_used_when_one_fails(monkeypatch):
     def fake(provider, prompt):
-        if provider["name"] == "OpenRouter":
+        if provider["name"] in ("Google AI Studio", "OpenRouter"):
             raise RuntimeError("error 429")
         return GOOD_TELUGU
     monkeypatch.setattr(advisor, "ask_llm", fake)
+    result = advisor.get_advice("Tomato___Early_blight", "te")  # NVIDIA is not used for Telugu, so local is next
+    assert result["written_by"].startswith("Local")
+    assert result["tried"] == ["Google AI Studio: error 429", "OpenRouter: error 429", "NVIDIA: not used for Telugu"]
+
+
+def test_model_is_skipped_for_untested_language(monkeypatch):
+    used = []
+    monkeypatch.setattr(advisor, "ask_llm", lambda provider, prompt: used.append(provider["name"]) or GOOD_TELUGU)
+    monkeypatch.setitem(CONFIG["llm"], "providers", [{"name": "A", "model": "a", "languages": ["hi", "en"]},
+                                                         {"name": "B", "model": "b"}])
     result = advisor.get_advice("Tomato___Early_blight", "te")
-    assert result["written_by"].startswith("NVIDIA") and result["tried"] == ["OpenRouter: error 429"]
+    assert used == ["B"] and result["tried"] == ["A: not used for Telugu"]
 
 
 def test_ready_advice_when_everything_fails():
     result = advisor.get_advice("Tomato___Early_blight", "hi")
-    assert result["written_by"] == "pre-written" and len(result["tried"]) == 3 and len(result["steps"]) >= 3
+    assert result["written_by"] == "pre-written" and len(result["tried"]) == len(CONFIG["llm"]["providers"]) and len(result["steps"]) >= 3
+
+
+def test_only_free_models_are_used():
+    """OpenRouter charges for models without ":free" when the account has credit."""
+    for provider in CONFIG["llm"]["providers"]:
+        if provider["name"] == "OpenRouter":
+            assert provider["model"].endswith(":free"), provider["model"]
 
 
 def test_weather_rules():

@@ -23,3 +23,7 @@ Neem seed kernel extract or a labelled azadirachtin product helps against whitef
 
 ## Chemical control
 Insecticides act only on the whitefly, not on the virus. Ask the local agriculture officer for the current product and dose for whitefly control.
+
+## State guide (Tamil Nadu)
+Tamil Nadu's state horticulture guide advises yellow sticky traps for the whitefly (about 12 per hectare, or 5 per acre) and removing the weed Abutilon indicum (Indian mallow), which hosts the whitefly. Its tomato IPM package says to plant only healthy, virus-free seedlings, pull out virus-infected plants until 45 days after transplanting, grow marigold as a border crop and spray neem formulations. Chemicals in the guide act only on the whitefly, not the virus; ask the agriculture officer before using any.
+Source: Directorate of Horticulture and Plantation Crops, Government of Tamil Nadu, and TNAU, Crop Production Guide: Horticulture Crops 2020, pages 61-62 | https://agritech.tnau.ac.in/pdf/HORTICULTURE.pdf

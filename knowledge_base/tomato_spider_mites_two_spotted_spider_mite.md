@@ -22,3 +22,7 @@ Protect natural enemies such as predatory mites, ladybird beetles, lacewings and
 
 ## Chemical control
 Ordinary insecticides may not control mites and can kill the helpful insects that eat them. The official guide lists specific mite-killing products. Ask the local agriculture officer for the current product and dose.
+
+## State guide (Tamil Nadu)
+Tamil Nadu's state horticulture guide lists mite-killing products such as fenazaquin or spiromesifen for the two-spotted spider mite. Ask the local agriculture officer for the current product and dose. Its tomato IPM package adds neem cake in the soil, marigold as a border crop and neem formulations.
+Source: Directorate of Horticulture and Plantation Crops, Government of Tamil Nadu, and TNAU, Crop Production Guide: Horticulture Crops 2020, pages 61-62 | https://agritech.tnau.ac.in/pdf/HORTICULTURE.pdf

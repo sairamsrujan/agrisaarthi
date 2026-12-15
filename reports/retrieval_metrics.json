@@ -1,0 +1,18 @@
+{
+  "questions": 30,
+  "right_disease_first": 0.767,
+  "right_disease_in_top_5": 1.0,
+  "mean_reciprocal_rank": 0.837,
+  "app_search_needed_sections_found": 1.0,
+  "app_search_missing": {},
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "not_first": [
+    "White powder under potato leaves in cool rainy weather  -> first: Potato___Early_blight, right one at: 3",
+    "Brown target-like rings on the bottom leaves of my tomato plants  -> first: Tomato___Target_Spot, right one at: 3",
+    "Old tomato leaves going yellow with dark concentric spots, and marks on the stem near the soil  -> first: Tomato___Leaf_Mold, right one at: 4",
+    "Big pale green wet patches on tomato leaves that spread very fast, white mould underneath in the morning  -> first: Tomato___Leaf_Mold, right one at: 5",
+    "Tomato leaves covered in tiny spots with a pale middle, lots of leaves falling, plants weak  -> first: Tomato___Target_Spot, right one at: 4",
+    "My tomato has brown leaf spots and I used a lot of urea, does too much nitrogen make it worse?  -> first: Tomato___healthy, right one at: 4",
+    "New tomato leaves are crinkled and rolled with no flowers, how do I protect the nursery from whitefly?  -> first: Tomato___healthy, right one at: 2"
+  ]
+}

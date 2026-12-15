@@ -39,21 +39,32 @@ rag:
   folder: knowledge_base
   database: data/chroma
   embedding_model: sentence-transformers/all-MiniLM-L6-v2
-  top_k: 4
+  top_k: 7                # a disease file has 6-7 sections, so the AI gets all of it, most relevant first.
+                           # With 4 or 5, some diseases missed Prevention or the state guide.
 
 # Tried from top to bottom. If one fails, the next one is used.
-# If all fail, the app shows the pre-written advice.
+# If all fail, the app shows the pre-written advice. Every service here is free.
+# Two models "think" before answering; "extra" keeps that short, or they run out of space.
+# "languages" limits a model to the languages where it was tested and found correct.
+# Free models change often: if one stops working, pick another free model on the website.
 llm:
   timeout_seconds: 40
   providers:
+    - name: Google AI Studio
+      url: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+      model: gemini-3.1-flash-lite   # about 1 second. Gemma 4 here took about 60 seconds and was often overloaded.
+      key: GOOGLE_API_KEY
     - name: OpenRouter
       url: https://openrouter.ai/api/v1/chat/completions
-      model: google/gemma-4-31b-it:free
+      model: meta/muse-ember-1.1:free
       key: OPENROUTER_API_KEY
+      extra: {reasoning: {effort: low}}
     - name: NVIDIA
       url: https://integrate.api.nvidia.com/v1/chat/completions
-      model: google/gemma-3-12b-it
+      model: minimaxai/minimax-m3.1-flash
       key: NVIDIA_API_KEY
+      extra: {reasoning_effort: low}
+      languages: [hi, en]  # in a test its Telugu said "spray now" instead of "do not spray"
     - name: Local (Ollama)
       url: http://localhost:11434/v1/chat/completions
       model: gemma3:4b

@@ -1,0 +1,34 @@
+# Farmer-style questions for measuring the knowledge search (python -m agrisaarthi.rag test).
+# Written in different words from the knowledge files, so the search has to match meaning, not copy words.
+# label = the disease whose knowledge file holds the answer.
+
+- {label: "Pepper,_bell___Bacterial_spot", question: "My capsicum leaves have small wet-looking spots that turn brown with a yellow edge and the leaves are dropping"}
+- {label: "Pepper,_bell___Bacterial_spot", question: "Raised brown scabby marks on capsicum fruits and spotted yellow leaves after heavy rain"}
+- {label: "Pepper,_bell___Bacterial_spot", question: "Capsicum leaf spots after rain, should I spray antibiotics?"}
+- {label: "Potato___Early_blight", question: "Dark spots with circles inside like a target on the old potato leaves, yellow around them"}
+- {label: "Potato___Early_blight", question: "Lower potato leaves getting black ring spots in warm wet weather while the tubers are growing"}
+- {label: "Potato___Late_blight", question: "White powder under potato leaves in cool rainy weather"}
+- {label: "Potato___Late_blight", question: "Potato leaves suddenly look scalded and turn black, the whole field is collapsing after cloudy days"}
+- {label: "Potato___Late_blight", question: "Which potato varieties resist blight in cold misty weather, like Kufri Jyothi?"}
+- {label: "Potato___Late_blight", question: "Blight showed up on my potatoes about ten days after a week of very humid weather"}
+- {label: "Tomato___Bacterial_spot", question: "Tiny dark spots with a yellow ring on tomato leaves and rough scabby spots on the green tomatoes"}
+- {label: "Tomato___Bacterial_spot", question: "Tomato leaves full of small brown water-soaked spots after a storm, older leaves falling off"}
+- {label: "Tomato___Early_blight", question: "Brown target-like rings on the bottom leaves of my tomato plants"}
+- {label: "Tomato___Early_blight", question: "Old tomato leaves going yellow with dark concentric spots, and marks on the stem near the soil"}
+- {label: "Tomato___Late_blight", question: "Big pale green wet patches on tomato leaves that spread very fast, white mould underneath in the morning"}
+- {label: "Tomato___Late_blight", question: "Tomato fruits turning greenish brown and soft with a bad smell, leaves dying in cold cloudy weather"}
+- {label: "Tomato___Leaf_Mold", question: "Yellow patches on top of tomato leaves and olive green velvet growth underneath, in my polyhouse"}
+- {label: "Tomato___Leaf_Mold", question: "Humidity is high inside the greenhouse and the lower tomato leaves have a fuzzy green-brown coat below"}
+- {label: "Tomato___Septoria_leaf_spot", question: "Many small round spots with grey centres and dark borders on the lower tomato leaves, moving upwards"}
+- {label: "Tomato___Septoria_leaf_spot", question: "Tomato leaves covered in tiny spots with a pale middle, lots of leaves falling, plants weak"}
+- {label: "Tomato___Spider_mites Two-spotted_spider_mite", question: "Tomato leaves turned bronze and dry with fine silk threads on them"}
+- {label: "Tomato___Spider_mites Two-spotted_spider_mite", question: "Very small red insects under tomato leaves in hot dry weather, leaves speckled"}
+- {label: "Tomato___Target_Spot", question: "My tomato has brown leaf spots and I used a lot of urea, does too much nitrogen make it worse?"}
+- {label: "Tomato___Target_Spot", question: "No tomato variety resists this brown leaf spot, what can I do apart from spraying?"}
+- {label: "Tomato___Tomato_Yellow_Leaf_Curl_Virus", question: "Tomato plants are short and bushy, leaves curling and yellow, lots of whiteflies"}
+- {label: "Tomato___Tomato_Yellow_Leaf_Curl_Virus", question: "New tomato leaves are crinkled and rolled with no flowers, how do I protect the nursery from whitefly?"}
+- {label: "Tomato___Tomato_Yellow_Leaf_Curl_Virus", question: "Should I pull out the Indian mallow weed around my tomato field?"}
+- {label: "Tomato___Tomato_Yellow_Leaf_Curl_Virus", question: "How many yellow sticky traps per acre for whitefly in tomato?"}
+- {label: "Tomato___Tomato_mosaic_virus", question: "Light and dark green patches on tomato leaves, leaves twisted and thin like a fern"}
+- {label: "Tomato___Tomato_mosaic_virus", question: "A virus is spreading in my tomato field through the workers' hands, how do I stop it?"}
+- {label: "Tomato___Bacterial_spot", question: "Spots on tomato seedlings after splashing rain, I think it is bacteria"}

@@ -23,3 +23,7 @@ Good field hygiene is the main organic measure: remove lower infected leaves, cl
 
 ## Chemical control
 The official guide lists protective fungicides for this disease, mainly mancozeb, copper oxychloride and azoxystrobin. Approved products and doses change, so ask the local agriculture officer or Krishi Vigyan Kendra for the current product and dose, and follow the label. Do not mix products or spray more than advised.
+
+## State guide (Tamil Nadu)
+Tamil Nadu's state horticulture guide lists hexaconazole or propiconazole for tomato early blight, sprayed at 30 and 50 days after planting, and zineb or mancozeb for leaf spots. Ask the local agriculture officer for the current product and dose. Its tomato IPM package also advises seed treatment with Pseudomonas fluorescens, Trichoderma in the nursery, neem cake in the soil and marigold as a border crop.
+Source: Directorate of Horticulture and Plantation Crops, Government of Tamil Nadu, and TNAU, Crop Production Guide: Horticulture Crops 2020, pages 61-62 | https://agritech.tnau.ac.in/pdf/HORTICULTURE.pdf

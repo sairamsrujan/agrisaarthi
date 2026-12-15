@@ -22,3 +22,7 @@ Resistant varieties, healthy seed tubers and quick removal of infected plants ar
 
 ## Chemical control
 The official guide lists protective fungicides for this disease, mainly mancozeb, cymoxanil with mancozeb and metalaxyl with mancozeb. Approved products and doses change, so ask the local agriculture officer or Krishi Vigyan Kendra for the current product and dose, and follow the label. Do not mix products or spray more than advised.
+
+## State guide (Tamil Nadu)
+Tamil Nadu's state horticulture guide (potato is grown in the Nilgiris and Dindigul) advises careful selection of seed tubers, removing ground creepers that carry the infection, and growing late blight resistant varieties such as Kufri Jyothi, Kufri Malar and Kufri Thangam. It lists protective sprays of mancozeb or chlorothalonil at 45, 60 and 75 days after planting; ask the agriculture officer for the current dose.
+Source: Directorate of Horticulture and Plantation Crops, Government of Tamil Nadu, and TNAU, Crop Production Guide: Horticulture Crops 2020, page 136 | https://agritech.tnau.ac.in/pdf/HORTICULTURE.pdf

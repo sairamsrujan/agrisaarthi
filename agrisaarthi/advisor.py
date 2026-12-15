@@ -11,7 +11,7 @@ import requests
 import yaml
 
 from .config import CONFIG, path
-from .rag import search
+from .rag import APP_QUESTION, search
 from .weather import weather_tips
 
 LANGUAGES = {"en": "English", "te": "Telugu", "hi": "Hindi"}
@@ -64,6 +64,8 @@ def problem_with(steps, language):
         return "wrong length"
     if len(re.findall(SCRIPTS[language], text)) < 0.9 * len(letters):
         return "wrong language"
+    if any(not re.match(SCRIPTS[language] + "|[A-Za-z]", letter) for letter in letters):
+        return "mixed scripts"  # for example a Chinese word inside Telugu
     words = text.split()
     if len(set(words)) < 0.45 * len(words):
         return "repeats itself"
@@ -78,8 +80,8 @@ def ask_llm(provider, prompt):
         raise RuntimeError("no API key in .env")
     reply = requests.post(
         provider["url"], timeout=CONFIG["llm"]["timeout_seconds"], headers={"Authorization": f"Bearer {key}"},
-        json={"model": provider["model"], "temperature": 0, "max_tokens": 1500,
-              "messages": [{"role": "user", "content": prompt}]})
+        json={"model": provider["model"], "temperature": 0, "max_tokens": 4000,
+              "messages": [{"role": "user", "content": prompt}], **provider.get("extra", {})})
     if not reply.ok:
         raise RuntimeError(f"error {reply.status_code}")
     return reply.json()["choices"][0]["message"]["content"] or ""
@@ -90,7 +92,7 @@ def get_advice(label, language, severity="unknown", weather=None):
     name = disease_name(label, "en")
     ready = phrases(BOOK["diseases"][label]["steps"], language)
     tips = weather_tips(weather)
-    evidence = search(f"{name}: what to do now, prevention and organic treatment", label)
+    evidence = search(APP_QUESTION.format(name=name), label)
     result = {
         "weather_tips": phrases(tips, language),
         "sources": sorted({(e["source"], e["url"]) for e in evidence}),
@@ -102,6 +104,9 @@ def get_advice(label, language, severity="unknown", weather=None):
         evidence="\n".join(f"- {e['text']}" for e in evidence))
 
     for provider in CONFIG["llm"]["providers"]:
+        if language not in provider.get("languages", LANGUAGES):
+            result["tried"].append(f"{provider['name']}: not used for {LANGUAGES[language]}")
+            continue
         try:
             steps = clean_steps(ask_llm(provider, prompt))
             problem = problem_with(steps, language)

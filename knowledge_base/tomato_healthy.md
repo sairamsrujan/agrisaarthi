@@ -16,3 +16,7 @@ Use resistant varieties where available. Remove weeds and old plant waste. Use y
 
 ## Organic options
 Well-rotted farmyard manure or vermicompost, crop rotation and protecting helpful insects keep plants strong.
+
+## State guide (Tamil Nadu)
+Tamil Nadu's state tomato IPM package, to keep a healthy crop healthy: treat seed with Pseudomonas fluorescens, use Trichoderma and Pseudomonas in the nursery, apply neem cake to the soil, plant only healthy virus-free seedlings, grow marigold as a border crop, set up yellow sticky traps and pheromone traps, and spray neem formulations only when pests appear.
+Source: Directorate of Horticulture and Plantation Crops, Government of Tamil Nadu, and TNAU, Crop Production Guide: Horticulture Crops 2020, page 62 | https://agritech.tnau.ac.in/pdf/HORTICULTURE.pdf
