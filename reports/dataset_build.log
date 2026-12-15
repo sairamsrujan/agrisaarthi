@@ -2,50 +2,52 @@ plantvillage      29662 photos
 plantdoc           2572 photos
 plantwild         18542 photos
 pldd_up          SKIPPED: open https://data.mendeley.com/datasets/3j4nfkvp2n/1 in a browser, download EB.zip, Healthy.zip, LB.zip and save them in data/raw/pldd_up/
-tomato_village     4525 photos
+tomato_village     2103 photos
 peru             SKIPPED: open https://data.mendeley.com/datasets/kh8xjh2zyh/1 in a browser, download dataset.zip and save them in data/raw/peru/
 imagenette         3000 photos
+not a leaf (CLIP): 583 of 4138 web photos dropped
 {
  "by_label": {
-  "Other___not_supported": 29629,
-  "Pepper,_bell___Bacterial_spot": 1147,
-  "Pepper,_bell___healthy": 1675,
-  "Potato___Early_blight": 1264,
-  "Potato___Late_blight": 1291,
-  "Potato___healthy": 400,
-  "Tomato___Bacterial_spot": 2436,
-  "Tomato___Early_blight": 1847,
-  "Tomato___Late_blight": 3164,
-  "Tomato___Leaf_Mold": 1263,
-  "Tomato___Septoria_leaf_spot": 2055,
+  "Other___not_supported": 28439,
+  "Pepper,_bell___Bacterial_spot": 1122,
+  "Pepper,_bell___healthy": 1537,
+  "Potato___Early_blight": 1263,
+  "Potato___Late_blight": 1282,
+  "Potato___healthy": 379,
+  "Tomato___Bacterial_spot": 2399,
+  "Tomato___Early_blight": 1352,
+  "Tomato___Late_blight": 2242,
+  "Tomato___Leaf_Mold": 1257,
+  "Tomato___Septoria_leaf_spot": 2046,
   "Tomato___Spider_mites Two-spotted_spider_mite": 1658,
   "Tomato___Target_Spot": 1400,
-  "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 5574,
-  "Tomato___Tomato_mosaic_virus": 576,
-  "Tomato___healthy": 2088
+  "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 5555,
+  "Tomato___Tomato_mosaic_virus": 562,
+  "Tomato___healthy": 2013
  },
  "by_source_split": {
-  "imagenette/test": 449,
-  "imagenette/train": 2254,
-  "imagenette/val": 296,
-  "plantdoc/test": 815,
-  "plantdoc/train": 1434,
-  "plantdoc/val": 196,
-  "plantvillage/test": 6365,
-  "plantvillage/train": 20436,
-  "plantvillage/val": 2578,
-  "plantwild/test": 6040,
-  "plantwild/train": 10557,
-  "plantwild/val": 1544,
-  "tomato_village/test": 763,
-  "tomato_village/train": 2522,
-  "tomato_village/val": 1218
+  "imagenette/test": 430,
+  "imagenette/train": 2269,
+  "imagenette/val": 300,
+  "plantdoc/test": 810,
+  "plantdoc/train": 1403,
+  "plantdoc/val": 197,
+  "plantvillage/test": 6392,
+  "plantvillage/train": 20424,
+  "plantvillage/val": 2567,
+  "plantwild/test": 5930,
+  "plantwild/train": 10208,
+  "plantwild/val": 1480,
+  "tomato_village/test": 331,
+  "tomato_village/train": 1567,
+  "tomato_village/val": 198
  },
  "by_split": {
-  "test": 14432,
-  "train": 37203,
-  "val": 5832
+  "test": 13893,
+  "train": 35871,
+  "val": 4742
  },
- "dropped_conflicting_duplicates": 834,
- "photos": 57467
+ "dropped_conflicting_duplicates": 790,
+ "dropped_not_a_leaf": 583,
+ "photos": 54506
 }

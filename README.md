@@ -62,7 +62,7 @@ at most 448 px and writes `data/manifest.csv` (one line per photo: file, source,
 | PlantDoc | 2,572 | field (web) | CC BY 4.0 | train, val, test |
 | PlantWild | 18,542 | field (web) | CC BY-NC-ND 4.0, research only; never put in git | the authors' own split |
 | PLDD-UP (Uttar Pradesh, India) | 15,519 potato | field | CC BY 4.0 | train, val, test |
-| Tomato-Village (Rajasthan, India) | 4,525 tomato | field | none stated; research only | the authors' own split |
+| Tomato-Village (Rajasthan, India) | 2,103 tomato (4,525 files, of which 2,422 are rotated copies) | field | none stated; research only | train, val, test |
 | Peru potato (Cajamarca) | 484 | field | CC BY 4.0 | test only: a source never trained on |
 | Imagenette | 3,000 | not plants | see the source | the 16th answer |
 
@@ -73,8 +73,13 @@ and `dataset.zip` from https://data.mendeley.com/datasets/kh8xjh2zyh/1 into `dat
 **No leaks between training and testing:**
 - Photos of one leaf (PlantVillage leaf IDs and camera numbers) share a group, and a group is never split.
 - Near-copies across all sources are found with a perceptual hash (at most 4 of 64 bits different) and join one
-  group. Groups whose copies carry different labels are dropped (834 photos). A group that touches a test photo
+  group. Groups whose copies carry different labels are dropped (790 photos). A group that touches a test photo
   goes to test.
+- Tomato-Village ships 7 rotated or flipped copies of 341 photos, and its own split puts copies of one photo in
+  train and test. Only the original photo is kept, with our own split.
+- Web photos (PlantWild, PlantDoc) labelled with a leaf disease sometimes show the fruit or a drawing. CLIP
+  (OpenAI's image-text model) scores how much each photo looks like a leaf; 583 photos below 0.15 were dropped.
+  The cut-off was chosen by looking at sample sheets: below it almost all were fruits, tubers and drawings.
 - Six crops (soybean, squash, strawberry, orange, raspberry, blueberry) are never trained on in any source. Their
   photos test whether "not supported" also works for crops the model has never seen.
 - `pytest` checks all of this on the real manifest.
@@ -84,8 +89,8 @@ and `dataset.zip` from https://data.mendeley.com/datasets/kh8xjh2zyh/1 into `dat
 Measured on an M4 MacBook with 16 GB: EfficientNet-B3 trains at about 21 photos per second.
 
 ```bash
-python -m agrisaarthi.datasets      # about 1 hour the first time (downloads), seconds later
-bash tools/train_on_mac.sh          # all models, about 20 hours; safe to stop and start again
+python -m agrisaarthi.datasets      # about 1 hour the first time (downloads), about a minute later
+bash tools/train_on_mac.sh          # all models, about 27 hours; safe to stop and start again
 cp models/runs/efficientnet_b3.pt models/efficientnet_b3.pt   # the app now uses the new model
 python -m agrisaarthi.offline make  # the 12 MB 8-bit model, checked on the same test photos
 python -m agrisaarthi.rag           # build the knowledge search
@@ -94,8 +99,11 @@ python -m agrisaarthi.qa test 12    # measure questions and answers (12 real AI 
 pytest -q && (cd frontend && npm test)
 ```
 
-`tools/train_on_mac.sh` trains the main model (20 epochs, about 8 hours) and four comparison models (10 epochs each):
-MobileNetV3-Large, ResNet-50, EfficientNet-B3 on lab photos only, and EfficientNet-B3 without the 16th answer.
+`tools/train_on_mac.sh` trains three candidates with the same photos and budget (12 epochs of 24,000 photos):
+ConvNeXt-Tiny, DINOv2-Small and EfficientNet-B3. The one with the best validation score becomes the main model;
+the test photos only report results. Then the main model is trained on lab photos only and without the 16th
+answer, to show what each choice adds, and MobileNetV3-Large is trained as a small phone model.
+`tools/pilot.sh` is the 1-hour trial (3 epochs of 6,000 photos) that was run first.
 Each is measured by `python -m agrisaarthi.evaluate`, which also
 - fits a temperature on the validation photos, so "90% sure" means right about 90% of the time;
 - chooses the safety threshold from a risk-coverage curve on field validation photos (at most 5% wrong answers);

@@ -21,7 +21,7 @@ model:                     # each model's photo size is in agrisaarthi/model.py 
   dropout: 0.3
 
 train:
-  epochs: 20
+  epochs: 12                # the same for every model, so the comparison is fair
   batch_size: 16           # MacBook M4 with 16 GB (32 stalled from memory pressure); 32 is fine on a Colab T4
   photos_per_epoch: 24000  # drawn with balanced sampling each epoch
   learning_rate: 0.0003

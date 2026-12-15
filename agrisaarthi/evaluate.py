@@ -179,44 +179,64 @@ def cpu_speed(model, size):
     return round((time.perf_counter() - began) / 20 * 1000, 1)
 
 
-COMPARED = {"efficientnet_b3": "EfficientNet-B3 (main model)", "mobilenet_v3_large": "MobileNetV3-Large",
-            "resnet50": "ResNet-50", "efficientnet_b3_labonly": "EfficientNet-B3, lab photos only",
-            "efficientnet_b3_noother": "EfficientNet-B3, without the 16th answer"}
+TITLES = {"convnext_tiny": "ConvNeXt-Tiny", "dinov2_small": "DINOv2-Small", "efficientnet_b3": "EfficientNet-B3",
+          "mobilenet_v3_large": "MobileNetV3-Large", "resnet50": "ResNet-50"}
+CANDIDATES = ["convnext_tiny", "dinov2_small", "efficientnet_b3"]  # the main model is chosen among these
+
+
+def title(name):
+    for arch, text in TITLES.items():
+        if name.startswith(arch):
+            rest = name[len(arch):]
+            return text + {"": "", "_labonly": ", lab photos only", "_noother": ", without the 16th answer"}.get(rest, rest)
+    return None
 
 
 def compare():
-    """One table of every evaluated model, for the paper: reports/comparison.json and reports/comparison.md."""
+    """One table of every evaluated model, for the paper: reports/comparison.json and reports/comparison.md.
+
+    The main model is the candidate with the best VALIDATION score. Test photos only report results; choosing on
+    them would make the test results look better than they really are."""
     rows = []
-    for name, title in COMPARED.items():
-        file = path("reports") / name / "metrics.json"
-        if not file.exists():
-            continue
+    for file in sorted(path("reports").glob("*/metrics.json")):
+        name = file.parent.name
+        if not title(name):
+            continue  # old base-version folders and trial runs
         m = json.loads(file.read_text())
         s, other = m["sets"], m["not_supported"]
-        rows.append({"model": name, "title": title, "parameters_millions": m.get("parameters_millions"),
-                     "cpu_ms_per_photo": m.get("cpu_ms_per_photo"),
+        rows.append({"model": name, "title": title(name), "epochs": m.get("epochs"),
+                     "validation_score": (m.get("validation") or {}).get("score"),
+                     "parameters_millions": m.get("parameters_millions"), "cpu_ms_per_photo": m.get("cpu_ms_per_photo"),
                      "lab_accuracy": s["lab"]["accuracy"], "field_accuracy": s["field_all"]["accuracy"],
                      "field_macro_f1": s["field_all"]["macro_f1"],
                      "unseen_source_accuracy": s.get("unseen_source_peru", {}).get("accuracy"),
                      "field_ece": s["field_all"]["ece"], "not_supported_refused": other["refused_share"],
                      "unseen_crops_refused": other["unseen_crops_refused_share"],
                      "auroc": other["auroc_other_vs_known"]})
+    candidates = [r for r in rows if r["model"] in CANDIDATES and r["validation_score"] is not None]
+    chosen = max(candidates, key=lambda r: r["validation_score"])["model"] if candidates else None
+    for r in rows:
+        r["chosen"] = r["model"] == chosen
     path("reports/comparison.json").write_text(json.dumps(rows, indent=2))
     pct = lambda x: "-" if x is None else f"{x * 100:.1f}%"  # noqa: E731
-    lines = ["| Model | Params (M) | CPU ms/photo | Lab acc. | Field acc. | Field macro-F1 | Unseen source acc. "
-             "| Field ECE | Not-supported refused | Unseen crops refused | AUROC |", "|" + "---|" * 11]
+    lines = ["| Model | Epochs | Validation score | Params (M) | CPU ms/photo | Lab acc. | Field acc. | Field macro-F1 "
+             "| Unseen source acc. | Field ECE | Not-supported refused | Unseen crops refused | AUROC |", "|" + "---|" * 13]
     for r in rows:
-        lines.append(f"| {r['title']} | {r['parameters_millions']} | {r['cpu_ms_per_photo']} | {pct(r['lab_accuracy'])} "
-                     f"| {pct(r['field_accuracy'])} | {pct(r['field_macro_f1'])} | {pct(r['unseen_source_accuracy'])} "
-                     f"| {r['field_ece']:.3f} | {pct(r['not_supported_refused'])} | {pct(r['unseen_crops_refused'])} "
-                     f"| {r['auroc']:.3f} |")
+        name = f"**{r['title']} (chosen)**" if r["chosen"] else r["title"]
+        score = "-" if r["validation_score"] is None else f"{r['validation_score']:.3f}"
+        lines.append(f"| {name} | {r['epochs']} | {score} | {r['parameters_millions']} | {r['cpu_ms_per_photo']} "
+                     f"| {pct(r['lab_accuracy'])} | {pct(r['field_accuracy'])} | {pct(r['field_macro_f1'])} "
+                     f"| {pct(r['unseen_source_accuracy'])} | {r['field_ece']:.3f} | {pct(r['not_supported_refused'])} "
+                     f"| {pct(r['unseen_crops_refused'])} | {r['auroc']:.3f} |")
     path("reports/comparison.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
+    return chosen
 
 
 def main():
     if sys.argv[1:] == ["compare"]:
-        return compare()
+        print(compare())  # last line: the chosen model, read by tools/train_on_mac.sh
+        return
     checkpoint = sys.argv[1] if len(sys.argv) > 1 else CONFIG["model"]["checkpoint"]
     device = get_device()
     model, classes, extras = load_trained_model(device, checkpoint)
@@ -245,7 +265,8 @@ def main():
            for s in sorted({r["source"] for r in test if r["domain"] == "field"})},
         "unseen_source_peru": lambda r: r["split"] == "heldout",
     }
-    results = {"checkpoint": checkpoint, "arch": saved.get("arch"), "temperature": round(temperature, 4),
+    results = {"checkpoint": checkpoint, "arch": saved.get("arch"), "epochs": saved.get("epoch"),
+               "validation": saved.get("val"), "temperature": round(temperature, 4),
                "threshold": round(threshold, 4), "target_risk": CONFIG["gate"]["target_risk"],
                "parameters_millions": round(sum(p.numel() for p in model.parameters()) / 1e6, 2),
                "cpu_ms_per_photo": cpu_speed(model, extras["size"]), "image_size": extras["size"], "sets": {}}

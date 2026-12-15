@@ -118,7 +118,7 @@ def plantvillage():
         run("git", "sparse-checkout", "set", "--no-cone", "/leaf-map.json", "/raw/color/", cwd=repo)
     leaf_map = {k.lower(): v for k, v in json.loads((repo / "leaf-map.json").read_text()).items()}
     rows, rng = [], random.Random(0)
-    for folder in sorted((repo / "raw/color").iterdir()):
+    for folder in sorted(p for p in (repo / "raw/color").iterdir() if p.is_dir()):  # skip files like .DS_Store
         files = sorted(f for f in folder.iterdir() if is_image(f))
         ours = folder.name in CLASSES
         if not ours:
@@ -224,21 +224,28 @@ def pldd_up():
 
 
 def tomato_village():
-    """Tomato field photos from Rajasthan, India, with the authors' split. Problems we do not
-    cover (leaf miner, nutrient deficiencies, spotted wilt) become the 16th answer."""
+    """Tomato field photos from Rajasthan, India. Problems we do not cover (leaf miner, nutrient deficiencies,
+    spotted wilt) become the 16th answer.
+
+    341 photos come with 7 rotated or flipped copies each (IMG..._1.jpg to _7.jpg), and the authors' split puts
+    copies of one photo in train AND test. So only the original photo is kept, and it gets our own split."""
     repo = RAW / "tomato_village"
     if not repo.exists():
         run("git", "clone", "--quiet", "--depth", "1", "--filter=blob:none", "--sparse",
             "https://github.com/mamta-joshi-gehlot/Tomato-Village.git", str(repo))
         run("git", "sparse-checkout", "set", "Variant-a(Multiclass Classification)", cwd=repo)
     labels = {"Early_blight": "Tomato___Early_blight", "Late_blight": "Tomato___Late_blight", "Healthy": "Tomato___healthy"}
-    rows = []
+    originals = {}
     for f in sorted((repo / "Variant-a(Multiclass Classification)").glob("*/*/*")):
         if is_image(f):
-            split, cls = f.parent.parent.name, f.parent.name
-            stored = save(f, "tomato_village", f"{cls}__{f.stem}")
-            if stored:
-                rows.append(row(stored, "tomato_village", "field", labels.get(cls, OTHER), f"{cls}/{f.stem}", split))
+            original = (f.parent.name, re.sub(r"_\d+$", "", f.stem))
+            if original not in originals or f.stem == original[1]:   # the file without _1.._7, if there is one
+                originals[original] = f
+    rows = []
+    for (cls, name), f in sorted(originals.items()):
+        stored = save(f, "tomato_village", f"{cls}__{name}")
+        if stored:
+            rows.append(row(stored, "tomato_village", "field", labels.get(cls, OTHER), f"{cls}/{name}"))
     return rows
 
 
@@ -268,6 +275,50 @@ def imagenette():
             if stored:
                 rows.append(row(stored, "imagenette", "nonplant", OTHER, Path(m.name).stem))
     return rows
+
+
+# ---------------------------------------------------------------- web photos that are not leaves
+
+LEAF = ["a photo of a plant leaf", "a close-up photo of a diseased leaf", "a photo of leaves on a plant",
+        "a photo of a plant with leaves in a field"]
+NOT_LEAF = ["a photo of a tomato fruit", "a photo of a pepper fruit", "a photo of potato tubers",
+            "a drawing or illustration of a plant", "a collage of several photos", "a slide or poster with text",
+            "a photo of vegetables in a market"]
+
+
+def leaf_chance(rows):
+    """Web photos labelled with a leaf disease sometimes show the fruit, a drawing or a collage. CLIP (OpenAI's
+    image-text model, MIT licence) compares each photo with the short descriptions above; the chance of 'leaf' is
+    the share that goes to the LEAF descriptions. Results are kept in data/raw/leaf_chance.json."""
+    cache_file = RAW / "leaf_chance.json"
+    cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
+    todo = [r["file"] for r in rows if r["file"] not in cache]
+    if todo:
+        import torch
+        from transformers import CLIPModel, CLIPProcessor
+        model = CLIPModel.from_pretrained("openai/clip-vit-base-patch16").eval()
+        processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch16")
+        with torch.no_grad():
+            for start in range(0, len(todo), 64):
+                files = todo[start:start + 64]
+                images = [Image.open(OUT / f).convert("RGB") for f in files]
+                scores = model(**processor(text=LEAF + NOT_LEAF, images=images, return_tensors="pt", padding=True))
+                chances = scores.logits_per_image.softmax(-1)[:, :len(LEAF)].sum(-1)
+                cache.update({f: round(float(c), 3) for f, c in zip(files, chances)})
+        cache_file.write_text(json.dumps(cache))
+    return {r["file"]: cache[r["file"]] for r in rows}
+
+
+def drop_non_leaves(rows):
+    """Drop a web photo of one of our 15 answers when CLIP's leaf chance is below 0.15.
+    Why 0.15: looking at sample sheets (2026-12-16), photos below it were almost all fruits, tubers and drawings
+    (561 photos); between 0.15 and 0.5 most were real plants and leaves, so they stay.
+    Photos of the 16th answer are not checked: a fruit or a drawing is 'not supported' anyway."""
+    check = [r for r in rows if r["source"] in ("plantwild", "plantdoc") and r["label"] != OTHER]
+    chance = leaf_chance(check)
+    dropped = {f for f, c in chance.items() if c < 0.15}
+    print(f"not a leaf (CLIP): {len(dropped)} of {len(check)} web photos dropped", flush=True)
+    return [r for r in rows if r["file"] not in dropped], dropped
 
 
 SOURCES = {"plantvillage": plantvillage, "plantdoc": plantdoc, "plantwild": plantwild, "pldd_up": pldd_up,
@@ -344,6 +395,7 @@ def main():
             print(f"{name:16s} {len(got):6d} photos", flush=True)
         except Exception as error:  # a dead link must not stop the others
             print(f"{name:16s} SKIPPED: {error}", flush=True)
+    rows, not_leaves = drop_non_leaves(rows)
     for r in rows:  # crops kept out of training are only ever test photos, from every source
         if r["label"] == OTHER and unseen_crop(r["file"]):
             r["split"] = "test"
@@ -356,7 +408,7 @@ def main():
         writer.writeheader()
         writer.writerows(rows)
     summary = {
-        "photos": len(rows), "dropped_conflicting_duplicates": dropped,
+        "photos": len(rows), "dropped_conflicting_duplicates": dropped, "dropped_not_a_leaf": len(not_leaves),
         "by_split": Counter(r["split"] for r in rows),
         "by_source_split": Counter(f"{r['source']}/{r['split']}" for r in rows),
         "by_label": Counter(r["label"] for r in rows),
