@@ -23,7 +23,7 @@ from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
 from torch.utils.data import DataLoader
 
 from .config import CONFIG, path
-from .datasets import CLASSES, OTHER, UNSEEN_CROPS
+from .datasets import CLASSES, OTHER, unseen_crop
 from .model import eval_transform, get_device, load_trained_model
 from .train import Photos, read_manifest
 
@@ -259,14 +259,16 @@ def main():
     other = np.array([i for i, r in enumerate(test) if r["label"] == OTHER])
     known = np.array([i for i, r in enumerate(test) if r["label"] != OTHER])
     refused = lambda i: (prob[i].argmax(1) == KNOWN) | (prob[i].max(1) < threshold)  # noqa: E731
-    unseen = np.array([i for i in other if test[i]["source"] == "plantvillage"
-                       and test[i]["file"].split("/")[-1].split("_")[0] in UNSEEN_CROPS])
+    unseen = np.array([i for i in other if unseen_crop(test[i]["file"])])
+    # How unlike our 15 answers a photo is: 1 - the highest chance among them. The same score works for the
+    # comparison model trained without the 16th answer, so the AUROC values can be compared.
+    strange = 1 - prob[:, :KNOWN].max(1)
     results["not_supported"] = {
         "photos": int(len(other)),
         "refused_share": round(float(refused(other).mean()), 4),
         "unseen_crops_refused_share": round(float(refused(unseen).mean()), 4) if len(unseen) else None,
         "auroc_other_vs_known": round(float(roc_auc_score(
-            np.r_[np.ones(len(other)), np.zeros(len(known))], np.r_[prob[other, KNOWN], prob[known, KNOWN]])), 4),
+            np.r_[np.ones(len(other)), np.zeros(len(known))], np.r_[strange[other], strange[known]])), 4),
         "known_photos_wrongly_refused_share": round(float(refused(known).mean()), 4),
     }
     (reports / "metrics.json").write_text(json.dumps(results, indent=2))

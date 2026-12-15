@@ -10,6 +10,7 @@ from PIL import Image
 
 from agrisaarthi import advisor, app as web, diagnose as web_diagnose, rag, store, weather
 from agrisaarthi.config import CONFIG, path
+from agrisaarthi.datasets import unseen_crop
 from agrisaarthi.diagnose import check_confidence, estimate_severity
 
 client = TestClient(web.app)
@@ -45,6 +46,29 @@ def test_one_leaf_is_never_in_two_splits():
         for row in csv.DictReader(f):
             splits[row["group"]].add(row["split"])
     assert all(len(s) == 1 for s in splits.values())
+
+
+def test_unseen_crops_are_found_in_every_source():
+    assert unseen_crop("plantdoc/Soyabean_leaf__abc.jpg")
+    assert unseen_crop("plantwild/zucchini_yellow_mosaic_virus__12.jpg")
+    assert unseen_crop("plantvillage/Orange___Haunglongbing__Citrus_greening___x.jpg")
+    assert not unseen_crop("plantvillage/Tomato___healthy__x.jpg")
+    assert not unseen_crop("plantwild/tomato_leaf__orange_light.jpg")  # only the class part of the name counts
+
+
+def test_multi_source_dataset_has_no_leaks():
+    """Photos of one leaf or near-copies share a group and one split; crops kept out are never trained on."""
+    manifest = path(CONFIG["dataset"]["manifest"])
+    if not manifest.exists():
+        pytest.skip("build it first: python -m agrisaarthi.datasets")
+    with open(manifest) as f:
+        rows = list(csv.DictReader(f))
+    splits = defaultdict(set)
+    for r in rows:
+        splits[r["group"]].add(r["split"])
+    assert all(len(s) == 1 for s in splits.values())
+    assert not [r["file"] for r in rows if r["split"] in ("train", "val") and unseen_crop(r["file"])]
+    assert {r["split"] for r in rows if r["source"] == "plantwild"} == {"train", "val", "test"}
 
 
 # ---- confidence gate ----

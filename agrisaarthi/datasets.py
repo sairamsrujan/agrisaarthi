@@ -39,8 +39,15 @@ CLASSES = sorted([
 D = CONFIG["dataset"]
 RAW, OUT = path(D["raw"]), path(D["images"])
 SIZE = D["max_side"]
-# Crops kept out of training for the 16th answer, to test refusal of crops never seen.
-UNSEEN_CROPS = {"Soybean", "Squash", "Strawberry", "Orange", "Raspberry", "Blueberry"}
+# Crops kept out of training in EVERY source, to test that the 16th answer also refuses crops never seen.
+# Words, because each dataset names them differently ("Soyabean leaf", "squash powdery mildew", "citrus canker").
+UNSEEN_CROPS = ("soybean", "soyabean", "squash", "zucchini", "strawberry", "orange", "citrus", "raspberry", "blueberry")
+
+
+def unseen_crop(file):
+    """True if the photo shows a crop kept out of training. Stored names start with the class: '<class>__<photo>'."""
+    kind = Path(file).name.split("__")[0].lower()
+    return any(word in kind for word in UNSEEN_CROPS)
 
 
 # ---------------------------------------------------------------- helpers
@@ -117,13 +124,11 @@ def plantvillage():
         if not ours:
             files = rng.sample(files, min(300, len(files)))
         label = folder.name if ours else OTHER
-        crop = folder.name.split("___")[0].split("_(")[0]
         for group, members in group_photos(files, folder.name, leaf_map).items():
             for f in members:
                 stored = save(f, "plantvillage", f"{folder.name}__{f.stem}")
                 if stored:
-                    split = "test" if not ours and crop in UNSEEN_CROPS else ""
-                    rows.append(row(stored, "plantvillage", "lab", label, group, split))
+                    rows.append(row(stored, "plantvillage", "lab", label, group))
     return rows
 
 
@@ -184,11 +189,11 @@ def plantwild():
     images = next(p for p in (folder / "unzipped").rglob("images") if p.is_dir())
     official = {}
     split_file = next((folder / "unzipped").rglob("trainval.txt"), None)
-    if split_file:  # lines: "<class>/<file> <mode>", mode 1 = train, 2 = val, else test
+    if split_file:  # the authors' split, lines "<class>/<file>=<class id>=<mode>": mode 0 = test, 1 = train, 2 = val
         for line in split_file.read_text().splitlines():
-            parts = line.rsplit(maxsplit=1)
-            if len(parts) == 2:
-                official[parts[0].strip()] = {"1": "train", "2": "val"}.get(parts[1], "test")
+            parts = line.strip().rsplit("=", 2)
+            if len(parts) == 3:
+                official[parts[0]] = {"0": "test", "1": "train", "2": "val"}[parts[2]]
     rows, mapping = [], {}
     for class_dir in sorted(p for p in images.iterdir() if p.is_dir()):
         label = mapping[class_dir.name] = plantwild_label(class_dir.name)
@@ -339,6 +344,11 @@ def main():
             print(f"{name:16s} {len(got):6d} photos", flush=True)
         except Exception as error:  # a dead link must not stop the others
             print(f"{name:16s} SKIPPED: {error}", flush=True)
+    for r in rows:  # crops kept out of training are only ever test photos, from every source
+        if r["label"] == OTHER and unseen_crop(r["file"]):
+            r["split"] = "test"
+    if not any(r["split"] for r in rows if r["source"] == "plantwild"):
+        raise RuntimeError("PlantWild's official split was not read")
     clusters = merge_near_duplicates(rows)
     rows, dropped = assign_splits(rows, clusters)
     with open(path(D["manifest"]), "w", newline="") as f:
