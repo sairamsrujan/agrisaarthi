@@ -1,6 +1,6 @@
 ---
 label: "Pepper,_bell___Bacterial_spot"
-title: Bell pepper bacterial leaf spot
+title: Bell pepper (capsicum) bacterial leaf spot
 source: "NIPHM/NCIPM, AESA based IPM Package: Chillies/Capsicum, pages 35, 69"
 url: https://niphm.gov.in/IPMPackages/Chilli.pdf
 also: "IIVR/TNAU, IPM Schedule for Vegetables, pages 36-37, 42 (https://agritech.tnau.ac.in/horticulture/pdf/tech_bulletin/national/IPM-Schedule-for-vegetables.pdf)"

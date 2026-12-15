@@ -57,6 +57,7 @@ python -m agrisaarthi.field train     # practise on field photos
 python -m agrisaarthi.evaluate        # accuracy on lab photos, saved in reports/
 python -m agrisaarthi.field test      # accuracy on field photos
 python -m agrisaarthi.rag             # build the knowledge search
+python -m agrisaarthi.qa test 12      # measure questions and answers (12 real AI answers)
 python -m agrisaarthi.offline make    # make the small offline model
 pytest -q                             # check everything
 ```
@@ -73,10 +74,11 @@ pytest -q                             # check everything
 | `agrisaarthi/diagnose.py` | Prediction, confidence gate, Grad-CAM, severity |
 | `agrisaarthi/rag.py` | Stores and searches the knowledge base; `test` measures the search |
 | `agrisaarthi/advisor.py` | LLM with fallbacks, and checks on its reply |
+| `agrisaarthi/qa.py` | Farmers' questions answered from the knowledge base, with citations; `test` measures it |
 | `agrisaarthi/weather.py` | Weather and simple spraying rules |
 | `agrisaarthi/offline.py` | Small 8-bit model that needs no internet |
 | `agrisaarthi/app.py`, `static/index.html` | Backend and web page |
-| `knowledge_base/` | One file per disease with its source, and the ready-made advice |
+| `knowledge_base/` | One file per disease, one general file per crop (`general_*.md`), each with its sources, and the ready-made advice |
 | `tests/` | Automatic checks |
 
 ## Results
@@ -97,19 +99,23 @@ To measure the model from before field practice, add `lab`: `python -m agrisaart
 
 ### Knowledge search (RAG)
 
-90 chunks from 15 knowledge files. Sources: NIPHM's national IPM packages (Government of India), the IIVR/TNAU
+116 chunks from 18 knowledge files: 15 disease files and 3 general crop-care files (nursery, seed treatment,
+irrigation, IPM basics, whitefly and aphids). Sources: NIPHM's national IPM packages (Government of India), the IIVR/TNAU
 vegetable IPM schedule, Tamil Nadu's state *Crop Production Guide: Horticulture 2020* (Directorate of Horticulture
-with TNAU), and two university fact sheets. Measured with 30 farmer-style questions in `tests/retrieval_questions.yaml`
-(`python -m agrisaarthi.rag test`):
+with TNAU), and two university fact sheets. Measured with 50 farmer-style questions in `tests/retrieval_questions.yaml`
+(30 about diseases, 20 about general crop care; `python -m agrisaarthi.rag test`):
 
 | | Result |
 |---|---|
-| Right disease found first | 77% |
-| Right disease in the top 5 | 100% |
-| Mean reciprocal rank | 0.84 |
+| Right file found first (all 50) | 78% |
+| Right file found first: disease questions / general questions | 73% / 85% |
+| Right file in the top 5 | 100% |
+| Mean reciprocal rank | 0.86 |
 | App's search finds "Treatment now", "Prevention" and "Organic options" | 45 of 45 |
 
-The misses are look-alike diseases (early blight and target spot, late blight and leaf mold).
+The misses are look-alike diseases (early blight and target spot, late blight and leaf mold). Before the general
+files were added, disease questions found the right file first 77% of the time; the general files now sometimes
+come first because they share words like "whitefly" or "nursery".
 For advice, the app searches only inside the diagnosed disease's file and gives the AI all of it (6-7 sections,
 about 250 words), most relevant first. Taking only the top 4 or 5 sections missed "Prevention" or the state guide
 for some diseases. A larger search model
@@ -117,11 +123,35 @@ for some diseases. A larger search model
 all-MiniLM-L6-v2 model is kept. Because the app searches inside the diagnosed disease only, these misses cannot
 mix up advice between diseases.
 
+### Questions and answers (RAG Q&A)
+
+`qa.answer(question, language, label=None)` answers a farmer's question in Telugu, Hindi or English.
+A Telugu or Hindi question is first translated to English by the AI, because the search model knows English.
+If even the best chunk scores below `qa.min_score` (0.50), the farmer is politely sent to the Kisan Call Centre
+(1800-180-1551) and the AI is not asked. Otherwise the AI answers from the 4 best chunks only, cites them as
+[1], [2], and its reply gets the same checks as the advice plus a citation check. It may also answer NO_ANSWER.
+
+The threshold was chosen from data: 67 questions, of which 17 are not in the knowledge base (rice, cotton, wheat,
+mango, loans, prices, weather). Answerable questions scored 0.45 to 0.79, unanswerable ones 0.20 to 0.48.
+`python -m agrisaarthi.qa test 12` (12 real AI answers in English, saved in `reports/qa_metrics.json`):
+
+| | Result |
+|---|---|
+| Unanswerable questions refused | 17 of 17 (100%) |
+| Answerable questions wrongly refused | 2 of 50 (4%): the short "What is IPM?" and "neem for whitefly" |
+| AI answers that cite a chunk from the right file | 12 of 12 |
+| Answer lines grounded in the chunks they cite | 94% |
+
+Grounding is checked with a simple rule: a line counts as grounded when it cites a chunk, at least 60% of its
+important words appear in that chunk, and every number in it appears there too. It is strict: one of the two
+lines it flagged was a fair paraphrase; the other added "hot weather" from the question, not the guide.
+
 ## Safety choices
 
 - **No chemical doses.** The official guides are old and some listed products may no longer be allowed.
   The app sends the farmer to the agriculture officer, and rejects any LLM reply that contains a dose.
 - **No advice below 70% confidence,** or when the photo does not match the chosen crop.
+- **Questions outside the knowledge base are refused,** in the farmer's language, with the Kisan Call Centre number.
 - **LLM replies are checked** for the right language, mixed scripts, length and repetition. A bad reply is dropped and the next model is tried.
 - **Each online model is used only in languages where it was tested.** NVIDIA's model once wrote "spray now" in Telugu
   when it meant "do not spray", so it is used only for Hindi and English.
@@ -136,5 +166,7 @@ mix up advice between diseases.
   Leaves of other crops are a bigger problem: of 230 leaves from 11 other crops (apple, corn, grape, soybean and
   others, from PlantVillage), 95 (41%) got a confident wrong diagnosis, such as "healthy capsicum" for a soybean
   leaf. If the farmer picks the crop the model guessed, the app would give advice for these photos.
+- The Q&A threshold was chosen and measured on the same 67 questions, so real questions may do a little worse.
+  Very short questions score lower and may be refused.
 - Severity is a rough estimate from colour. It is not shown for virus diseases and mites.
 - Telugu and Hindi text must be checked by a fluent speaker, and the advice by an agriculture expert.

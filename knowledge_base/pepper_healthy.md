@@ -1,6 +1,6 @@
 ---
 label: "Pepper,_bell___healthy"
-title: Healthy bell pepper leaf
+title: Healthy bell pepper (capsicum) leaf
 source: "NIPHM/NCIPM, AESA based IPM Package: Chillies/Capsicum, pages 27-28, 35"
 url: https://niphm.gov.in/IPMPackages/Chilli.pdf
 ---

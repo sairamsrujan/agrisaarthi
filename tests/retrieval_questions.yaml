@@ -1,6 +1,10 @@
 # Farmer-style questions for measuring the knowledge search (python -m agrisaarthi.rag test).
 # Written in different words from the knowledge files, so the search has to match meaning, not copy words.
-# label = the disease whose knowledge file holds the answer.
+# label = the knowledge file (disease, or General___<crop> for general crop care) that holds the answer.
+# also = another file that holds the same answer (counted as right too).
+# label: null = the knowledge base does not have the answer, so the question-and-answer section must refuse.
+# Disease questions also measure the search the app uses (python -m agrisaarthi.rag test);
+# all questions measure the question-and-answer section (python -m agrisaarthi.qa test).
 
 - {label: "Pepper,_bell___Bacterial_spot", question: "My capsicum leaves have small wet-looking spots that turn brown with a yellow edge and the leaves are dropping"}
 - {label: "Pepper,_bell___Bacterial_spot", question: "Raised brown scabby marks on capsicum fruits and spotted yellow leaves after heavy rain"}
@@ -26,9 +30,50 @@
 - {label: "Tomato___Target_Spot", question: "My tomato has brown leaf spots and I used a lot of urea, does too much nitrogen make it worse?"}
 - {label: "Tomato___Target_Spot", question: "No tomato variety resists this brown leaf spot, what can I do apart from spraying?"}
 - {label: "Tomato___Tomato_Yellow_Leaf_Curl_Virus", question: "Tomato plants are short and bushy, leaves curling and yellow, lots of whiteflies"}
-- {label: "Tomato___Tomato_Yellow_Leaf_Curl_Virus", question: "New tomato leaves are crinkled and rolled with no flowers, how do I protect the nursery from whitefly?"}
+- {label: "Tomato___Tomato_Yellow_Leaf_Curl_Virus", also: ["General___Tomato"], question: "New tomato leaves are crinkled and rolled with no flowers, how do I protect the nursery from whitefly?"}
 - {label: "Tomato___Tomato_Yellow_Leaf_Curl_Virus", question: "Should I pull out the Indian mallow weed around my tomato field?"}
-- {label: "Tomato___Tomato_Yellow_Leaf_Curl_Virus", question: "How many yellow sticky traps per acre for whitefly in tomato?"}
+- {label: "Tomato___Tomato_Yellow_Leaf_Curl_Virus", also: ["General___Tomato"], question: "How many yellow sticky traps per acre for whitefly in tomato?"}
 - {label: "Tomato___Tomato_mosaic_virus", question: "Light and dark green patches on tomato leaves, leaves twisted and thin like a fern"}
 - {label: "Tomato___Tomato_mosaic_virus", question: "A virus is spreading in my tomato field through the workers' hands, how do I stop it?"}
 - {label: "Tomato___Bacterial_spot", question: "Spots on tomato seedlings after splashing rain, I think it is bacteria"}
+
+# ---- General crop care (nursery, seed, irrigation, IPM, whitefly and aphids) ----
+- {label: "General___Tomato", question: "How do I raise strong tomato seedlings in the nursery without them rotting and dying?"}
+- {label: "General___Tomato", question: "Should I put a net over my tomato nursery bed?"}
+- {label: "General___Tomato", question: "What should I treat tomato seeds with before sowing them?"}
+- {label: "General___Tomato", question: "How often should I water tomato after transplanting the seedlings?"}
+- {label: "General___Tomato", question: "Small green insects are sucking the tender tomato shoots, how do I control them without poison?"}
+- {label: "General___Tomato", question: "How should I check my tomato field for pests every week?"}
+- {label: "General___Tomato", question: "Which flowers can I grow around the tomato field to bring friendly insects?"}
+- {label: "General___Potato", question: "What kind of seed potatoes should I buy for planting?"}
+- {label: "General___Potato", question: "When should I give the first irrigation after planting potato?"}
+- {label: "General___Potato", question: "There are aphids on my potato seed crop, can they spread virus?"}
+- {label: "General___Potato", question: "How deep should I plant the potato seed tubers?"}
+- {label: "General___Potato", question: "Is it good to grow maize rows around my potato field?"}
+- {label: "General___Pepper,_bell", question: "My capsicum seedlings are falling over and rotting at the base in the nursery"}
+- {label: "General___Pepper,_bell", question: "How often should I irrigate bell pepper?"}
+- {label: "General___Pepper,_bell", question: "Which insect spreads the mosaic virus in capsicum?"}
+- {label: "General___Pepper,_bell", question: "Can I grow capsicum mixed with onion in the same field?"}
+- {label: "General___Pepper,_bell", question: "How should I protect the capsicum seed bed from virus carrying insects?"}
+- {label: "General___Tomato", also: ["General___Potato", "General___Pepper,_bell"], question: "What is IPM?"}
+- {label: "General___Tomato", also: ["Tomato___Tomato_Yellow_Leaf_Curl_Virus", "General___Potato"], question: "neem for whitefly"}
+- {label: "General___Potato", question: "potato seed treatment"}
+
+# ---- Not in the knowledge base: the answer must be a polite refusal ----
+- {label: null, question: "How much urea should I give to paddy at the tillering stage?"}
+- {label: null, question: "Pink bollworm is damaging my cotton bolls, what should I do?"}
+- {label: null, question: "Brown planthopper is killing my rice crop"}
+- {label: null, question: "When is the right time to sow wheat in Punjab?"}
+- {label: null, question: "The flowers on my mango trees are dropping"}
+- {label: null, question: "How do I treat banana bunchy top disease?"}
+- {label: null, question: "How do I apply for a Kisan credit card loan?"}
+- {label: null, question: "What is today's tomato price in the Kurnool market?"}
+- {label: null, question: "My cow has fever and is not eating grass"}
+- {label: null, question: "How to control leaf spot in groundnut?"}
+- {label: null, question: "How do I register for the PM-Kisan payment?"}
+- {label: null, question: "Onions are rotting in storage after harvest"}
+- {label: null, question: "Red rot in sugarcane, what to do?"}
+- {label: null, question: "Exactly how many grams of fertilizer per plant should I give tomato?"}
+- {label: null, question: "Will it rain tomorrow in Warangal?"}
+- {label: null, question: "paddy blast"}
+- {label: null, question: "cotton seed price"}
