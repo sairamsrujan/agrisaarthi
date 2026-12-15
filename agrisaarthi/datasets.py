@@ -54,7 +54,9 @@ def download(url, target):
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
         print("downloading", url, flush=True)
-        run("curl", "-sSfL", "--retry", "3", "-o", str(target), url)
+        part = target.with_name(target.name + ".part")   # renamed only when complete, so a stopped
+        run("curl", "-sSfL", "--retry", "3", "-C", "-", "-o", str(part), url)   # download is resumed, not used
+        part.rename(target)
     return target
 
 
