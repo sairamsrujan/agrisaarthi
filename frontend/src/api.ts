@@ -10,7 +10,7 @@ export type Diagnosis = {
   alternatives: { label: string; name: string | null; confidence: number }[];
   heatmap: string; weather: Weather | null; advice: Advice | null;
 };
-export type Citation = { n: number; title: string; section: string; source: string; url: string };
+export type Citation = { n: number; title: string; section: string; source: string; url: string; label?: string; text?: string };
 export type Answer = { answer: string; citations: Citation[]; refused: boolean; written_by: string; tried: string[] };
 export type HistoryItem = {
   id: string; time: string; language: string; label: string; status: Status; confidence: number;

@@ -50,10 +50,10 @@
       "expected": "Potato___Early_blight",
       "refused": false,
       "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
-      "answer": "Your potato plants likely have early blight [1].\nSmall black spots with target-like rings appear on older leaves during tuber growth [1].\nRemove the affected lower leaves and any infected plant waste from your field [4].\nDestroy these infected parts far away from your crops [4].\nTry to keep the leaves dry to help manage the disease [4].",
+      "answer": "Your potato plants likely have early blight [1].\nSmall black spots with target-like rings appear on older leaves during tuber growth [1].\nRemove the affected lower leaves and any infected plant waste from your field [2].\nDestroy these infected parts far away from your crops [2].\nTry to keep the leaves dry to help manage the disease [2].",
       "cited": [
         "[1] Potato early blight - Symptoms",
-        "[4] Potato early blight - Treatment now"
+        "[2] Potato early blight - Treatment now"
       ],
       "grounded_share": 0.8
     },
@@ -62,10 +62,10 @@
       "expected": "Potato___Late_blight",
       "refused": false,
       "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
-      "answer": "Your potatoes likely have late blight because of the recent humid weather [2].\nThis disease often appears ten days after a week of high humidity [2].\nThe leaves may look blistered or burned and then turn brown or black [1].\nA white growth can also appear under the leaves [1].",
+      "answer": "Your potatoes likely have late blight because of the recent humid weather [1].\nThis disease often appears about ten days after a week of high humidity [1].\nThe leaves may look blistered or burned and then turn brown or black [2].\nA white growth can also appear under the leaves while the disease is active [2].",
       "cited": [
-        "[1] Potato late blight - Symptoms",
-        "[2] Potato late blight - Spread and weather"
+        "[1] Potato late blight - Spread and weather",
+        "[2] Potato late blight - Symptoms"
       ],
       "grounded_share": 1.0
     },
@@ -74,9 +74,9 @@
       "expected": "Tomato___Early_blight",
       "refused": false,
       "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
-      "answer": "Your tomato plants likely have early blight [4].\nThis disease causes small black spots on older, lower leaves [4].\nThe spots grow into rings that look like a target, and the area around them turns yellow [4].\nYou may also see these ringed spots on the stems [4].",
+      "answer": "Your tomato plants likely have early blight [1].\nThis disease causes small black spots on older, lower leaves [1].\nThe spots grow into rings that look like a target, and the area around them turns yellow [1].\nYou may also see these ringed spots on the stems [1].",
       "cited": [
-        "[4] Tomato early blight - Symptoms"
+        "[1] Tomato early blight - Symptoms"
       ],
       "grounded_share": 1.0
     },
@@ -85,11 +85,11 @@
       "expected": "Tomato___Leaf_Mold",
       "refused": false,
       "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
-      "answer": "Your tomato plants have leaf mold because of the high humidity [1].\nYou must remove all the infected leaves from your plants [3].\nOpen the sides of your polyhouse and run fans to lower the humidity [3].\nAvoid watering from above to keep the leaves dry [3].\nDo not put the diseased leaves into your compost pile [2].",
+      "answer": "Your tomato plants have leaf mold because of the high humidity [1].\nYou must remove all the infected leaves from your plants [2].\nOpen the sides of your polyhouse and run fans to lower the humidity [2].\nAvoid watering from above to keep the leaves dry [2].\nDo not put the diseased leaves into your compost pile [3].",
       "cited": [
         "[1] Tomato leaf mold - Spread and weather",
-        "[2] Tomato leaf mold - Organic options",
-        "[3] Tomato leaf mold - Treatment now"
+        "[2] Tomato leaf mold - Treatment now",
+        "[3] Tomato leaf mold - Organic options"
       ],
       "grounded_share": 1.0
     },
@@ -98,10 +98,10 @@
       "expected": "Tomato___Spider_mites Two-spotted_spider_mite",
       "refused": false,
       "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
-      "answer": "These small red insects are likely spider mites, which thrive in hot weather [1].\nThey cause leaves to turn reddish brown and bronze, sometimes with fine silk webbing [1].\nYou should look under the leaves for these mites and remove any badly affected plants [3].\nKeep your field clean to help manage the problem [3].",
+      "answer": "These small red insects are likely spider mites, which thrive in hot weather [1].\nThey cause leaves to turn reddish brown and bronze, sometimes with fine silk webbing [1].\nYou should look under the leaves for these mites and remove any badly affected plants [2].\nKeep your field clean to help manage the problem [2].",
       "cited": [
         "[1] Tomato spider mites - Symptoms",
-        "[3] Tomato spider mites - Treatment now"
+        "[2] Tomato spider mites - Treatment now"
       ],
       "grounded_share": 0.5
     },
@@ -110,10 +110,10 @@
       "expected": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
       "refused": false,
       "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
-      "answer": "Raise your nursery under a net to keep whiteflies away [2].\nUse yellow sticky traps to notice the insects early [1].\nGrow peppermint nearby to repel the whiteflies [2].\nPull out and destroy any plants that show signs of leaf curl [2].\nAsk your local agriculture officer before using any insecticides [2].",
+      "answer": "Raise your nursery under a net to keep whiteflies away [1].\nUse yellow sticky traps to notice the insects early [2].\nGrow peppermint nearby to repel the whiteflies [1].\nPull out and destroy any plants that show signs of leaf curl [1].\nAsk your local agriculture officer before using any insecticides [1].",
       "cited": [
-        "[1] Healthy tomato leaf - Prevention",
-        "[2] Tomato crop care (general) - Whitefly and leaf curl virus"
+        "[1] Tomato crop care (general) - Whitefly and leaf curl virus",
+        "[2] Healthy tomato leaf - Prevention"
       ],
       "grounded_share": 1.0
     },
@@ -122,11 +122,11 @@
       "expected": "Tomato___Tomato_mosaic_virus",
       "refused": false,
       "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
-      "answer": "The virus spreads through your hands, tools, and clothes when you touch plants [1].\nYou must wash your hands and tools thoroughly before touching any healthy plants [4].\nCarefully remove all infected plants from your field and destroy them immediately [4].\nKeeping your hands and tools clean is an effective organic way to stop the spread [3].",
+      "answer": "The virus spreads through your hands, tools, and clothes when you touch plants [1].\nYou must wash your hands and tools thoroughly before touching any healthy plants [2].\nCarefully remove all infected plants from your field and destroy them immediately [2].\nKeeping your hands and tools clean is an effective organic way to stop the spread [3].",
       "cited": [
         "[1] Tomato mosaic virus - Spread and weather",
-        "[3] Tomato mosaic virus - Organic options",
-        "[4] Tomato mosaic virus - Treatment now"
+        "[2] Tomato mosaic virus - Treatment now",
+        "[3] Tomato mosaic virus - Organic options"
       ],
       "grounded_share": 1.0
     },
@@ -135,7 +135,7 @@
       "expected": "General___Tomato",
       "refused": false,
       "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
-      "answer": "You should treat your tomato seeds before sowing to protect them from diseases and pests [1].\nUse biological products like Trichoderma or Pseudomonas fluorescens about 24 hours before sowing [1], [2].\nYou can also use the biofertilizer Azospirillum just before you sow the seeds [2].\nIf you want to use a chemical treatment, please ask your local agriculture officer for the current product and dose [1].",
+      "answer": "You should treat your tomato seeds before sowing to protect them from diseases and pests [1].\nUse biological products like Trichoderma or Pseudomonas fluorescens about 24 hours before sowing [1] [2].\nYou can also use the biofertilizer Azospirillum just before you sow the seeds [2].\nIf you want to use a chemical treatment, please ask your local agriculture officer for the current product and dose [1].",
       "cited": [
         "[1] Tomato crop care (general) - Seed treatment",
         "[2] Tomato crop care (general) - Seed treatment (Tamil Nadu guide)"
@@ -170,10 +170,10 @@
       "expected": "General___Pepper,_bell",
       "refused": false,
       "written_by": "Google AI Studio (gemini-3.1-flash-lite)",
-      "answer": "Aphids are the insects that spread the Cucumber mosaic virus in capsicum [1].\nThese aphids include Myzus persicae, Aphis gossypii and Aphis craccivora [1].\nYou can grow four rows of maize or sorghum around your field to stop these aphids [1].\nFor any insecticide, please ask your local agriculture officer for the current product and dose [3].",
+      "answer": "Aphids are the insects that spread the Cucumber mosaic virus in capsicum [1].\nThese aphids include Myzus persicae, Aphis gossypii and Aphis craccivora [1].\nYou can grow four rows of maize or sorghum around your field to stop these aphids [1].\nFor any insecticide, please ask your local agriculture officer for the current product and dose [2].",
       "cited": [
         "[1] Capsicum crop care (general) - Mosaic viruses and their carriers",
-        "[3] Capsicum crop care (general) - Thrips and aphids"
+        "[2] Capsicum crop care (general) - Thrips and aphids"
       ],
       "grounded_share": 1.0
     }

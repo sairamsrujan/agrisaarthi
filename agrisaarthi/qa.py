@@ -91,8 +91,17 @@ def to_english(question, language):
 
 
 def tidy(reply):
-    """Write citations one by one: "[1, 2]" becomes "[1] [2]"."""
-    return re.sub(r"\[([\d,\s]+)\]", lambda m: " ".join(f"[{n}]" for n in re.findall(r"\d+", m[1])), reply)
+    """Write citations one by one: "[1, 2]" and "[1], [2]" become "[1] [2]"."""
+    reply = re.sub(r"\[([\d,\s]+)\]", lambda m: " ".join(f"[{n}]" for n in re.findall(r"\d+", m[1])), reply)
+    return re.sub(r"\]\s*,\s*\[", "] [", reply)
+
+
+def renumber(reply):
+    """The farmer sees sources 1, 2, 3 in the order they are first used, not the search's numbers.
+    Returns the new text and the search numbers in their new order."""
+    used = list(dict.fromkeys(int(n) for n in re.findall(r"\[(\d+)\]", reply)))
+    new = {old: i for i, old in enumerate(used, 1)}
+    return re.sub(r"\[(\d+)\]", lambda m: f"[{new[int(m[1])]}]", reply), used
 
 
 def answer_problem(reply, language, chunks):
@@ -108,7 +117,8 @@ def answer_problem(reply, language, chunks):
 
 def citation(n, chunk):
     title = chunk.get("title") or chunk["text"].split(" - ")[0]  # a database built before titles were stored
-    return {"n": n, "title": title, "section": chunk["section"], "source": chunk["source"], "url": chunk["url"]}
+    return {"n": n, "title": title, "section": chunk["section"], "source": chunk["source"], "url": chunk["url"],
+            "label": chunk["label"], "text": chunk["text"]}  # the guide's own words that the answer used
 
 
 def answer(question: str, language: str = "en", label: str | None = None) -> dict:
@@ -136,11 +146,10 @@ def answer(question: str, language: str = "en", label: str | None = None) -> dic
     if reply and "NO_ANSWER" in reply:
         return {**result, "written_by": f"{who}: the evidence does not answer it"}
     if reply:
-        reply = tidy(reply)
+        reply, used = renumber(tidy(reply))
         lines = advisor.clean_steps(reply)
-        cited = sorted({int(n) for n in re.findall(r"\[(\d+)\]", reply)})
         return {**result, "answer": "\n".join(lines), "refused": False, "written_by": who,
-                "citations": [citation(n, chunks[n - 1]) for n in cited]}
+                "citations": [citation(n, chunks[old - 1]) for n, old in enumerate(used, 1)]}
 
     # No LLM worked: show the best chunk itself (in English), so the farmer still gets the guide's words.
     text = chunks[0]["text"].split(": ", 1)[-1]
@@ -234,10 +243,10 @@ def measure(answers=12, pause=4):
                    "written_by": reply["written_by"], "answer": reply["answer"],
                    "cited": [f"[{c['n']}] {c['title']} - {c['section']}" for c in reply["citations"]]}
         if q["label"] and not reply["refused"] and not reply["written_by"].startswith("knowledge base text"):
-            chunks = rag.search(q["question"], top_k=Q["top_k"])
-            example["grounded_share"] = grounded_share(reply["answer"], chunks)
+            # citations are numbered 1, 2, 3 in order, so citation n is item n - 1, with the text the AI saw
+            example["grounded_share"] = grounded_share(reply["answer"], reply["citations"])
             grounded.append(example["grounded_share"])
-            cited_labels = {chunks[c["n"] - 1]["label"] for c in reply["citations"]}
+            cited_labels = {c["label"] for c in reply["citations"]}
             right_file.append(bool(cited_labels & {q["label"], *q.get("also", [])}))
         examples.append(example)
 

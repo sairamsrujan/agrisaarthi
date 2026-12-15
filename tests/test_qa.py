@@ -124,6 +124,11 @@ def test_label_limits_the_search(monkeypatch):
 
 def test_citations_are_tidied():
     assert qa.tidy("Use healthy seed [1, 3].") == "Use healthy seed [1] [3]."
+    assert qa.tidy("Use healthy seed [1], [3].") == "Use healthy seed [1] [3]."
+
+
+def test_sources_are_numbered_in_the_order_they_are_used():
+    assert qa.renumber("Treat seed [3].\nUse raised beds [2] [3].") == ("Treat seed [1].\nUse raised beds [2] [1].", [3, 2])
 
 
 def test_unknown_language_is_an_error():

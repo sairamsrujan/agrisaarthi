@@ -15,7 +15,6 @@ import re
 import shutil
 import subprocess
 import tarfile
-import urllib.request
 import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -60,11 +59,20 @@ def download(url, target):
     return target
 
 
-def mendeley_files(dataset_id):
-    """Public Mendeley Data API: names and download links of a dataset's files."""
-    with urllib.request.urlopen(f"https://data.mendeley.com/public-api/datasets/{dataset_id}") as reply:
-        files = json.load(reply)["files"]
-    return {f["filename"]: f["content_details"]["download_url"] for f in files}
+def mendeley_files(dataset_id, folder):
+    """The zip files of a Mendeley Data dataset, in data/raw/<folder>/.
+
+    Mendeley protects its file downloads with a "are you human" check, which a program must not get past.
+    So a person downloads the files once in a browser and saves them in that folder; this finds them there.
+    """
+    listing = subprocess.run(["curl", "-sSf", f"https://data.mendeley.com/public-api/datasets/{dataset_id}"],
+                             check=True, capture_output=True, text=True).stdout
+    names = [f["filename"] for f in json.loads(listing)["files"]]
+    missing = [n for n in names if not (RAW / folder / n).exists()]
+    if missing:
+        raise RuntimeError(f"open https://data.mendeley.com/datasets/{dataset_id}/1 in a browser, download "
+                           f"{', '.join(missing)} and save them in data/raw/{folder}/")
+    return [RAW / folder / n for n in names]
 
 
 def save(image_file, source, name):
@@ -197,9 +205,9 @@ def pldd_up():
     """15,519 potato field photos from Uttar Pradesh, India (CC BY 4.0)."""
     labels = {"EB": "Potato___Early_blight", "LB": "Potato___Late_blight", "Healthy": "Potato___healthy"}
     rows = []
-    for name, url in mendeley_files("3j4nfkvp2n").items():
+    for archive in mendeley_files("3j4nfkvp2n", "pldd_up"):
+        name = archive.name
         label = labels[Path(name).stem]
-        archive = download(url, RAW / "pldd_up" / name)
         with zipfile.ZipFile(archive) as z:
             for member in z.namelist():
                 if is_image(Path(member)):
@@ -231,8 +239,7 @@ def tomato_village():
 def peru_potato():
     """484 potato field photos from Cajamarca, Peru (CC BY 4.0). Never trained on: a fully unseen source."""
     rows = []
-    for name, url in mendeley_files("kh8xjh2zyh").items():
-        archive = download(url, RAW / "peru" / name)
+    for archive in mendeley_files("kh8xjh2zyh", "peru"):
         with zipfile.ZipFile(archive) as z:
             for member in z.namelist():
                 low = member.lower()
