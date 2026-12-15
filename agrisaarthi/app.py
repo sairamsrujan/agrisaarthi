@@ -24,7 +24,7 @@ from fastapi.responses import FileResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-from . import store
+from . import qa, store
 from .advisor import LANGUAGES, disease_name, get_advice
 from .config import CONFIG, ROOT, path
 from .diagnose import OTHER, diagnose, trained_model
@@ -138,10 +138,9 @@ class Question(BaseModel):
 def api_ask(body: Question):
     check_language(body.language)
     try:
-        from .qa import answer
-    except ImportError:
-        raise HTTPException(503, "qa_not_ready")
-    return answer(body.question, body.language, body.label)
+        return qa.answer(body.question, body.language, body.label)
+    except ValueError:
+        raise HTTPException(400, "bad_question")
 
 
 def read_json(relative):
