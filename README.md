@@ -1,28 +1,41 @@
 # AgriSaarthi
 
-A farmer uploads a leaf photo. AgriSaarthi finds the likely disease and explains what to do in
-Telugu, Hindi or English. If it is not sure, it gives no treatment and suggests an expert.
+A farmer takes a photo of a leaf. AgriSaarthi finds the crop and the disease by itself, says how sure it is,
+and explains what to do in Telugu, Hindi or English, with sources. If it is not sure, or the photo is not one of
+the leaves it knows, it gives no treatment and offers an expert. Farmers can also ask questions, answered only from
+government and university guides.
 
-Crops: tomato, potato and capsicum (15 classes: 12 problems and 3 healthy).
+It knows tomato, potato and capsicum: 15 answers (12 diseases and 3 healthy) plus a 16th answer,
+"not supported", for other crops and for photos that are not leaves.
 
 ## How it works
 
 ```
-leaf photo + crop + language
+leaf photo + language (+ town, for the weather)
       |
-EfficientNet-B3 (our trained model) -> disease + confidence + Grad-CAM heatmap
+EfficientNet-B3 (our trained model, 16 answers) -> crop + disease + calibrated confidence + Grad-CAM heatmap
       |
-confidence 70% or more, and same crop as chosen?
-      |-- no  -> no advice, suggest an expert
-      |-- yes -> search the knowledge base (RAG) -> LLM writes the advice -> show and read aloud
+"not supported", or confidence below the threshold chosen from data?
+      |-- yes -> no treatment; send to the expert desk or call the Kisan Call Centre
+      |-- no  -> severity + weather -> search the disease's guide (RAG) -> LLM explains it -> show, read aloud
 ```
 
-The model finds the disease. RAG finds trusted information. The LLM only explains it in the farmer's language.
+The model finds the disease. RAG finds trusted information. The LLM only explains it in the farmer's language,
+and every LLM reply is checked (language, no doses, no repeats) before it is shown.
+
+Four layers, as in the Stage-1 report:
+1. **Web app** (`frontend/`, React): Diagnose, Ask, History, Expert desk and Model report pages; installs on a phone.
+2. **Backend** (`agrisaarthi/app.py`, FastAPI): one server for the API and the built web app.
+3. **Intelligence**: the disease model (`diagnose.py`), knowledge search (`rag.py`), advice and Q&A (`advisor.py`, `qa.py`).
+4. **Data**: knowledge files (`knowledge_base/`), history and expert requests (SQLite, `store.py`), trained models (`models/`).
 
 ## Run it
 
+On a new computer, first: `uv venv --python 3.11 .venv && source .venv/bin/activate && uv pip install -r requirements.txt`
+
 ```bash
 source .venv/bin/activate
+cd frontend && npm install && npm run build && cd ..   # once, and after changing the web app
 python -m agrisaarthi.app
 ```
 
@@ -31,61 +44,103 @@ Open http://localhost:8010. To open it on a phone on the same Wi-Fi, add `--phon
 
 ### API keys (optional, recommended)
 
-Open `.env` and paste your free keys after the `=` signs. Never share this file.
+Copy `.env.example` to `.env` and paste your free keys after the `=` signs. Never share this file.
 Get them at https://aistudio.google.com/apikey, https://openrouter.ai/keys and https://build.nvidia.com.
 
 The app tries Google AI Studio (Gemini Flash-Lite), then OpenRouter, then NVIDIA, then a local Ollama model.
-All of them are free; the models are set in `config.yaml`.
-The chosen OpenRouter model works with OpenRouter's strictest privacy setting (zero data retention). Without any of them it shows
-ready-made advice, so it always works. For the local model, run `ollama pull gemma3:4b` once and keep Ollama open.
+All of them are free; the models are set in `config.yaml`. Without any of them it shows ready-made advice,
+so it always works. For the local model, run `ollama pull gemma3:4b` once and keep Ollama open.
 
-## Set it up on a new computer
+## Data
+
+`python -m agrisaarthi.datasets` downloads the sources, maps their labels to our 16 answers, resizes every photo to
+at most 448 px and writes `data/manifest.csv` (one line per photo: file, source, lab/field, label, group, split).
+
+| Source | Photos | Kind | Licence | Used for |
+|---|---|---|---|---|
+| PlantVillage | 29,662 (our 15 classes + 300 per other crop disease) | lab | see the source | train, val, test |
+| PlantDoc | 2,572 | field (web) | CC BY 4.0 | train, val, test |
+| PlantWild | 18,542 | field (web) | CC BY-NC-ND 4.0, research only; never put in git | the authors' own split |
+| PLDD-UP (Uttar Pradesh, India) | 15,519 potato | field | CC BY 4.0 | train, val, test |
+| Tomato-Village (Rajasthan, India) | 4,525 tomato | field | none stated; research only | the authors' own split |
+| Peru potato (Cajamarca) | 484 | field | CC BY 4.0 | test only: a source never trained on |
+| Imagenette | 3,000 | not plants | see the source | the 16th answer |
+
+PLDD-UP and the Peru set are on Mendeley Data, which asks "are you human" before a download, so download
+`EB.zip`, `Healthy.zip`, `LB.zip` from https://data.mendeley.com/datasets/3j4nfkvp2n/1 into `data/raw/pldd_up/`
+and `dataset.zip` from https://data.mendeley.com/datasets/kh8xjh2zyh/1 into `data/raw/peru/` by hand first.
+
+**No leaks between training and testing:**
+- Photos of one leaf (PlantVillage leaf IDs and camera numbers) share a group, and a group is never split.
+- Near-copies across all sources are found with a perceptual hash (at most 4 of 64 bits different) and join one
+  group. Groups whose copies carry different labels are dropped (834 photos). A group that touches a test photo
+  goes to test.
+- Six crops (soybean, squash, strawberry, orange, raspberry, blueberry) are never trained on in any source. Their
+  photos test whether "not supported" also works for crops the model has never seen.
+- `pytest` checks all of this on the real manifest.
+
+## Train and measure (on a MacBook)
+
+Measured on an M4 MacBook with 16 GB: EfficientNet-B3 trains at about 21 photos per second.
 
 ```bash
-uv venv --python 3.11 .venv
-source .venv/bin/activate
-uv pip install -r requirements.txt
-
-git clone --depth 1 https://github.com/spMohanty/PlantVillage-Dataset.git data/plantvillage
-# Keep only the Tomato, Potato and Pepper folders inside data/plantvillage/raw/color
-git clone --depth 1 https://github.com/pratikkayal/PlantDoc-Dataset.git data/plantdoc
-
-python -m agrisaarthi.prepare_data    # split the lab photos 80/10/10
-python -m agrisaarthi.train           # train on lab photos (about 2 hours on an M4 Mac)
-python -m agrisaarthi.field split     # remove duplicate field photos, keep 25% for the test
-python -m agrisaarthi.field train     # practise on field photos
-python -m agrisaarthi.evaluate        # accuracy on lab photos, saved in reports/
-python -m agrisaarthi.field test      # accuracy on field photos
-python -m agrisaarthi.rag             # build the knowledge search
-python -m agrisaarthi.qa test 12      # measure questions and answers (12 real AI answers)
-python -m agrisaarthi.offline make    # make the small offline model
-pytest -q                             # check everything
+python -m agrisaarthi.datasets      # about 1 hour the first time (downloads), seconds later
+bash tools/train_on_mac.sh          # all models, about 20 hours; safe to stop and start again
+cp models/runs/efficientnet_b3.pt models/efficientnet_b3.pt   # the app now uses the new model
+python -m agrisaarthi.offline make  # the 12 MB 8-bit model, checked on the same test photos
+python -m agrisaarthi.rag           # build the knowledge search
+python -m agrisaarthi.rag test      # measure the search
+python -m agrisaarthi.qa test 12    # measure questions and answers (12 real AI answers)
+pytest -q && (cd frontend && npm test)
 ```
+
+`tools/train_on_mac.sh` trains the main model (20 epochs, about 8 hours) and four comparison models (10 epochs each):
+MobileNetV3-Large, ResNet-50, EfficientNet-B3 on lab photos only, and EfficientNet-B3 without the 16th answer.
+Each is measured by `python -m agrisaarthi.evaluate`, which also
+- fits a temperature on the validation photos, so "90% sure" means right about 90% of the time;
+- chooses the safety threshold from a risk-coverage curve on field validation photos (at most 5% wrong answers);
+- measures each test set on its own (lab, each field source, the unseen source, unseen crops) and writes charts.
+
+`python -m agrisaarthi.evaluate compare` puts all models in one table: `reports/comparison.md`.
+A Colab notebook for a GPU is in `notebooks/train_colab.ipynb` (`python tools/make_colab_notebook.py` rewrites it).
+
+Disk space: about 26 GB while building the data (the downloads are 18 GB); about 7 GB once `data/raw/` is deleted.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `config.yaml` | All settings: threshold, model, LLM order |
-| `agrisaarthi/prepare_data.py` | Splits photos so one leaf is never in both train and test |
-| `agrisaarthi/model.py`, `train.py` | The disease model and its training |
-| `agrisaarthi/evaluate.py` | Accuracy, F1, confusion matrix, calibration |
-| `agrisaarthi/field.py` | Practice and testing on real field photos |
+| `config.yaml` | All settings: model, training, threshold, LLM order |
+| `agrisaarthi/datasets.py` | Downloads the sources, maps labels, finds near-copies, makes leak-free splits |
+| `agrisaarthi/model.py`, `train.py` | The models and their training (balanced lab/field sampling, EMA) |
+| `agrisaarthi/evaluate.py` | Calibration, threshold, accuracy, F1, ECE, AUROC, charts, comparison table |
 | `agrisaarthi/diagnose.py` | Prediction, confidence gate, Grad-CAM, severity |
 | `agrisaarthi/rag.py` | Stores and searches the knowledge base; `test` measures the search |
 | `agrisaarthi/advisor.py` | LLM with fallbacks, and checks on its reply |
 | `agrisaarthi/qa.py` | Farmers' questions answered from the knowledge base, with citations; `test` measures it |
 | `agrisaarthi/weather.py` | Weather and simple spraying rules |
+| `agrisaarthi/store.py` | Diagnosis history and the expert desk (SQLite) |
 | `agrisaarthi/offline.py` | Small 8-bit model that needs no internet |
-| `agrisaarthi/app.py`, `static/index.html` | Backend and web page |
-| `knowledge_base/` | One file per disease, one general file per crop (`general_*.md`), each with its sources, and the ready-made advice |
-| `tests/` | Automatic checks |
+| `agrisaarthi/app.py` | Backend: the API and the web app |
+| `frontend/` | The web app (React, TypeScript, Tailwind), installable on a phone |
+| `knowledge_base/` | One file per disease, one general file per crop, each with its sources, and the ready-made advice |
+| `tools/train_on_mac.sh` | Trains and measures every model, one after another |
+| `tests/`, `frontend/src/**/*.test.tsx` | Automatic checks |
 
 ## Results
 
-Measured on photos the model never saw in training. Details and charts are in `reports/`.
+Every number is measured on photos never used in training. Details and charts are in `reports/`.
 
-| | After lab photos only | After field practice (final) |
+### Rebuilt model (16 answers, lab + field photos)
+
+Written by `tools/train_on_mac.sh` to `reports/efficientnet_b3/metrics.json` and `reports/comparison.md`
+(training in progress).
+
+### Base version (before the rebuild, for comparison)
+
+Trained on lab photos, then field practice; 15 answers, the farmer chose the crop.
+
+| | After lab photos only | After field practice |
 |---|---|---|
 | Lab photos: accuracy | 98.8% | 98.7% |
 | Lab photos: macro F1 | 98.4% | 98.7% |
@@ -93,9 +148,8 @@ Measured on photos the model never saw in training. Details and charts are in `r
 | Field photos: accuracy when advice is given | 55.3% | 73.9% |
 | Field photos: sent to an expert | 85.0% | 45.7% |
 
-Test size: 2,315 lab photos and 254 field photos. The 12 MB offline model scores 98.7% on the lab photos.
-
-To measure the model from before field practice, add `lab`: `python -m agrisaarthi.evaluate lab`.
+Test size: 2,315 lab photos and 254 field photos (PlantDoc). Other crops were the base version's weak point:
+of 230 leaves from 11 other crops, 41% got a confident wrong diagnosis. The 16th answer is the fix.
 
 ### Knowledge search (RAG)
 
@@ -150,22 +204,20 @@ lines it flagged was a fair paraphrase; the other added "hot weather" from the q
 
 - **No chemical doses.** The official guides are old and some listed products may no longer be allowed.
   The app sends the farmer to the agriculture officer, and rejects any LLM reply that contains a dose.
-- **No advice below 70% confidence,** or when the photo does not match the chosen crop.
+- **No treatment when unsure.** Below the threshold chosen from data (at most 5% wrong answers on field validation
+  photos), or for "not supported", the app gives no advice and offers the expert desk and the Kisan Call Centre.
 - **Questions outside the knowledge base are refused,** in the farmer's language, with the Kisan Call Centre number.
-- **LLM replies are checked** for the right language, mixed scripts, length and repetition. A bad reply is dropped and the next model is tried.
+- **LLM replies are checked** for the right language, mixed scripts, length, repetition and citations. A bad reply is
+  dropped and the next model is tried.
 - **Each online model is used only in languages where it was tested.** NVIDIA's model once wrote "spray now" in Telugu
   when it meant "do not spray", so it is used only for Hindi and English.
 - **Photos stay on this computer.** LLM services only receive the disease, severity, weather and knowledge text.
 
 ## Known limits
 
-- On real field photos about 1 in 4 pieces of advice is for the wrong disease. Use one clear leaf per photo.
-- It knows only tomato, potato and capsicum (15 classes). It always picks one of these 15, even for a photo of something else.
-  In a test with 56 pictures that are not leaves (wallpapers, flowers, balls), each tried with all 3 crops, it refused
-  156 of 168 times but gave advice 12 times (7%), for example "tomato leaf curl virus" for a blue wallpaper.
-  Leaves of other crops are a bigger problem: of 230 leaves from 11 other crops (apple, corn, grape, soybean and
-  others, from PlantVillage), 95 (41%) got a confident wrong diagnosis, such as "healthy capsicum" for a soybean
-  leaf. If the farmer picks the crop the model guessed, the app would give advice for these photos.
+- Field photos are much harder than lab photos; published models score about 30-60% on PlantDoc. Our results are
+  reported per field source so that one easy source cannot hide a hard one.
+- No field dataset has target spot, so field accuracy for it cannot be measured.
 - The Q&A threshold was chosen and measured on the same 67 questions, so real questions may do a little worse.
   Very short questions score lower and may be refused.
 - Severity is a rough estimate from colour. It is not shown for virus diseases and mites.
