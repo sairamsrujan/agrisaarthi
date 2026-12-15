@@ -94,7 +94,8 @@ def validate(model, rows, device):
             scores[name] = f1_score([truth[i] for i in idx], [guess[i] for i in idx], average="macro",
                                     labels=sorted({truth[i] for i in idx}), zero_division=0)
     scores["accuracy"] = sum(t == g for t, g in zip(truth, guess)) / len(truth)
-    scores["score"] = sum(scores[k] for k in ("lab", "field", "other") if k in scores) / 3
+    parts = [scores[k] for k in ("lab", "field", "other") if k in scores]  # no "other" without the 16th answer
+    scores["score"] = sum(parts) / len(parts)
     return scores
 
 
