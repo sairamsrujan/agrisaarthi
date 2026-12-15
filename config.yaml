@@ -24,14 +24,14 @@ model:
 
 train:
   epochs: 20
-  batch_size: 32           # for a T4 GPU on Colab
+  batch_size: 16           # MacBook M4 with 16 GB (32 stalled from memory pressure); 32 is fine on a Colab T4
   photos_per_epoch: 24000  # drawn with balanced sampling each epoch
   learning_rate: 0.0003
   weight_decay: 0.05
   label_smoothing: 0.05
   ema_decay: 0.999         # the saved model is a running average of the weights
   domain_share: {lab: 0.45, field: 0.45, nonplant: 0.10}
-  workers: 2
+  workers: 4                # processes that load and change photos while the GPU trains
 
 gate:
   threshold: 0.70          # used only until a calibrated model sets its own threshold

@@ -67,6 +67,27 @@ export default function ReportPage() {
         </div>
       )}
 
+      {r.comparison?.length > 0 && (
+        <Card className="mt-5 overflow-x-auto">
+          <h2 className="font-serif text-xl font-semibold">Model comparison</h2>
+          <p className="mt-1 text-sm text-muted">Same test photos for every model. Comparison models were trained for 10 epochs, the main model for 20.</p>
+          <table className="mt-4 w-full min-w-[760px] text-sm">
+            <thead className="text-left text-muted"><tr className="border-b border-line">
+              {["Model", "Params (M)", "CPU ms/photo", "Lab", "Field", "Unseen source", "Field ECE", "Not supported refused", "AUROC"].map((h) => <th key={h} className="py-2 pr-3 font-semibold">{h}</th>)}
+            </tr></thead>
+            <tbody className="tabular-nums">
+              {r.comparison.map((m: Record<string, any>) => (
+                <tr key={m.model} className={`border-b border-line/70 ${m.model === "efficientnet_b3" ? "font-semibold" : ""}`}>
+                  <td className="py-2 pr-3">{m.title}</td><td className="pr-3">{m.parameters_millions ?? "–"}</td><td className="pr-3">{m.cpu_ms_per_photo ?? "–"}</td>
+                  <td className="pr-3">{pct(m.lab_accuracy)}</td><td className="pr-3">{pct(m.field_accuracy)}</td><td className="pr-3">{pct(m.unseen_source_accuracy)}</td>
+                  <td className="pr-3">{m.field_ece.toFixed(3)}</td><td className="pr-3">{pct(m.not_supported_refused)}</td><td>{m.auroc.toFixed(3)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+
       {r.retrieval && (
         <Card className="mt-5">
           <h2 className="font-serif text-xl font-semibold">Knowledge search (RAG)</h2>
@@ -75,6 +96,19 @@ export default function ReportPage() {
             <div><div className="text-muted">Right disease first</div><b>{pct(r.retrieval.right_disease_first)}</b></div>
             <div><div className="text-muted">In top 5</div><b>{pct(r.retrieval.right_disease_in_top_5)}</b></div>
             <div><div className="text-muted">Mean reciprocal rank</div><b>{r.retrieval.mean_reciprocal_rank}</b></div>
+          </div>
+        </Card>
+      )}
+
+      {r.qa && (
+        <Card className="mt-5">
+          <h2 className="font-serif text-xl font-semibold">Questions and answers (RAG)</h2>
+          <p className="mt-1 text-sm text-muted">{r.qa.questions} test questions, {r.qa.unanswerable} of them not answerable from the knowledge base.</p>
+          <div className="mt-3 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+            <div><div className="text-muted">Right source first</div><b>{pct(r.qa.right_file_first)}</b></div>
+            <div><div className="text-muted">Unanswerable refused</div><b>{pct(r.qa.unanswerable_refused_end_to_end)}</b></div>
+            <div><div className="text-muted">Answerable wrongly refused</div><b>{pct(r.qa.answerable_wrongly_refused_by_search)}</b></div>
+            <div><div className="text-muted">AI answer lines grounded</div><b>{pct(r.qa.llm_answers_grounded_share)}</b></div>
           </div>
         </Card>
       )}

@@ -1,6 +1,7 @@
 """Step 3: measure a trained model on photos it never saw, and calibrate it.
 
   python -m agrisaarthi.evaluate models/efficientnet_b3.pt
+  python -m agrisaarthi.evaluate compare        one table of all evaluated models (reports/comparison.md)
 
 1. Temperature scaling on the validation photos, so "90% sure" means right about 90% of the time.
 2. The safety threshold is chosen from a risk-coverage curve on the field validation photos: the lowest
@@ -12,6 +13,7 @@ Results and figures go to reports/<model name>/.
 """
 import json
 import sys
+import time
 from pathlib import Path
 
 import matplotlib
@@ -164,7 +166,57 @@ def draw_risk_coverage(curves, threshold, file):
     plt.close(fig)
 
 
+@torch.no_grad()
+def cpu_speed(model):
+    """Milliseconds for one photo on the CPU (a phone or a laptop without a GPU has only this)."""
+    model = model.to("cpu").eval()
+    photo = torch.randn(1, 3, 300, 300)
+    for _ in range(3):
+        model(photo)
+    began = time.perf_counter()
+    for _ in range(20):
+        model(photo)
+    return round((time.perf_counter() - began) / 20 * 1000, 1)
+
+
+COMPARED = {"efficientnet_b3": "EfficientNet-B3 (main model)", "mobilenet_v3_large": "MobileNetV3-Large",
+            "resnet50": "ResNet-50", "efficientnet_b3_labonly": "EfficientNet-B3, lab photos only",
+            "efficientnet_b3_noother": "EfficientNet-B3, without the 16th answer"}
+
+
+def compare():
+    """One table of every evaluated model, for the paper: reports/comparison.json and reports/comparison.md."""
+    rows = []
+    for name, title in COMPARED.items():
+        file = path("reports") / name / "metrics.json"
+        if not file.exists():
+            continue
+        m = json.loads(file.read_text())
+        s, other = m["sets"], m["not_supported"]
+        rows.append({"model": name, "title": title, "parameters_millions": m.get("parameters_millions"),
+                     "cpu_ms_per_photo": m.get("cpu_ms_per_photo"),
+                     "lab_accuracy": s["lab"]["accuracy"], "field_accuracy": s["field_all"]["accuracy"],
+                     "field_macro_f1": s["field_all"]["macro_f1"],
+                     "unseen_source_accuracy": s.get("unseen_source_peru", {}).get("accuracy"),
+                     "field_ece": s["field_all"]["ece"], "not_supported_refused": other["refused_share"],
+                     "unseen_crops_refused": other["unseen_crops_refused_share"],
+                     "auroc": other["auroc_other_vs_known"]})
+    path("reports/comparison.json").write_text(json.dumps(rows, indent=2))
+    pct = lambda x: "-" if x is None else f"{x * 100:.1f}%"  # noqa: E731
+    lines = ["| Model | Params (M) | CPU ms/photo | Lab acc. | Field acc. | Field macro-F1 | Unseen source acc. "
+             "| Field ECE | Not-supported refused | Unseen crops refused | AUROC |", "|" + "---|" * 11]
+    for r in rows:
+        lines.append(f"| {r['title']} | {r['parameters_millions']} | {r['cpu_ms_per_photo']} | {pct(r['lab_accuracy'])} "
+                     f"| {pct(r['field_accuracy'])} | {pct(r['field_macro_f1'])} | {pct(r['unseen_source_accuracy'])} "
+                     f"| {r['field_ece']:.3f} | {pct(r['not_supported_refused'])} | {pct(r['unseen_crops_refused'])} "
+                     f"| {r['auroc']:.3f} |")
+    path("reports/comparison.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 def main():
+    if sys.argv[1:] == ["compare"]:
+        return compare()
     checkpoint = sys.argv[1] if len(sys.argv) > 1 else CONFIG["model"]["checkpoint"]
     device = get_device()
     model, classes, _ = load_trained_model(device, checkpoint)
@@ -172,7 +224,9 @@ def main():
     reports = path("reports") / Path(checkpoint).stem
     reports.mkdir(parents=True, exist_ok=True)
 
-    val = read_manifest("val")
+    saved = torch.load(path(checkpoint), map_location="cpu", weights_only=True)
+    # A model trained without the 16th answer can never give it, so it is calibrated on the 15 known answers only.
+    val = read_manifest("val", no_other=saved.get("no_other", False))
     val_logits = logits_for(model, val, device)
     val_truth = np.array([CLASSES.index(r["label"]) for r in val])
     temperature = fit_temperature(val_logits, val_truth)
@@ -191,8 +245,10 @@ def main():
            for s in sorted({r["source"] for r in test if r["domain"] == "field"})},
         "unseen_source_peru": lambda r: r["split"] == "heldout",
     }
-    results = {"checkpoint": checkpoint, "temperature": round(temperature, 4), "threshold": round(threshold, 4),
-               "target_risk": CONFIG["gate"]["target_risk"], "sets": {}}
+    results = {"checkpoint": checkpoint, "arch": saved.get("arch"), "temperature": round(temperature, 4),
+               "threshold": round(threshold, 4), "target_risk": CONFIG["gate"]["target_risk"],
+               "parameters_millions": round(sum(p.numel() for p in model.parameters()) / 1e6, 2),
+               "cpu_ms_per_photo": cpu_speed(model), "sets": {}}
     for name, keep in sets.items():
         idx = np.array([i for i, r in enumerate(test) if keep(r)], dtype=int)
         if len(idx):
@@ -223,7 +279,6 @@ def main():
     draw_risk_coverage({"lab": risk_coverage(prob[lab], truth[lab]),
                         "field": risk_coverage(prob[field], truth[field])}, threshold, reports / "risk_coverage.png")
 
-    saved = torch.load(path(checkpoint), map_location="cpu", weights_only=True)
     saved.update(temperature=temperature, threshold=threshold, test=results)
     torch.save(saved, path(checkpoint))
     print(json.dumps(results, indent=2))

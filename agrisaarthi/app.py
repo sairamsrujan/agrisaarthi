@@ -158,6 +158,7 @@ def api_report():
         "dataset": read_json("reports/dataset_summary.json"),
         "retrieval": read_json("reports/retrieval_metrics.json"),
         "qa": read_json("reports/qa_metrics.json"),
+        "comparison": read_json("reports/comparison.json"),
     }
 
 

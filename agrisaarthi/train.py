@@ -1,6 +1,6 @@
 """Step 2: train the disease model on lab and field photos, with 16 answers.
 
-Run on a GPU (Google Colab):
+Run on this Mac (bash tools/train_on_mac.sh runs everything) or a Colab GPU (notebooks/train_colab.ipynb):
   python -m agrisaarthi.train                              main model
   python -m agrisaarthi.train --arch mobilenet_v3_large    comparison model
   python -m agrisaarthi.train --lab-only                   ablation: no field photos
@@ -164,6 +164,7 @@ def main():
         if scores["score"] > best:
             best = scores["score"]
             torch.save({"model": ema.module.state_dict(), "classes": CLASSES, "arch": args.arch,
+                        "lab_only": args.lab_only, "no_other": args.no_other,
                         "val": scores, "epoch": epoch + 1}, best_file)
         torch.save({"model": model.state_dict(), "ema": ema.state_dict(), "optimizer": optimizer.state_dict(),
                     "scheduler": scheduler.state_dict(), "epoch": epoch + 1, "best": best}, last)
