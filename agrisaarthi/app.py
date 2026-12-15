@@ -5,7 +5,7 @@ Run:  python -m agrisaarthi.app            then open http://localhost:8010
 
 API
   POST /api/diagnose                photo (+ language, town) -> crop, disease, gate, heatmap, severity, advice
-  GET  /api/history                 past diagnoses;   GET /api/photos/<id>  the photo
+  GET  /api/history?language=te     past diagnoses, with the expert's reply;   GET /api/photos/<id>  the photo
   POST /api/expert                  send an uncertain diagnosis to the expert desk
   GET  /api/expert                  expert desk list; POST /api/expert/<id>/reply  agronomist's answer
   POST /api/ask                     RAG question and answer with citations
@@ -87,8 +87,10 @@ def api_diagnose(image: UploadFile = File(), language: str = Form("en"), place: 
 
 
 @app.get("/api/history")
-def api_history():
-    return store.history()
+def api_history(language: str = "en"):
+    """Past diagnoses, with the disease named in the language the farmer uses now."""
+    check_language(language)
+    return [{**item, "name": name_of(item["label"], language)} for item in store.history()]
 
 
 @app.get("/api/photos/{number}")

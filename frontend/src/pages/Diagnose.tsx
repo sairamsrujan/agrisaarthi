@@ -224,7 +224,7 @@ function ExpertPanel({ result }: { result: Diagnosis }) {
             className="mt-1 w-full rounded-xl border border-line bg-card p-3 outline-none focus:border-leaf" />
           <div className="mt-2 flex flex-wrap gap-2">
             <Button onClick={send} disabled={busy}><Send size={17} />{t("send")}</Button>
-            <a href="tel:18001801551" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-line bg-card px-4 font-semibold"><Phone size={17} />{t("call")}</a>
+            <a href="tel:18001801551" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-line bg-card px-4 font-semibold"><Phone size={17} className="shrink-0" /><span>{t("call")} <span className="whitespace-nowrap">1800-180-1551</span></span></a>
           </div>
         </div>
       ))}

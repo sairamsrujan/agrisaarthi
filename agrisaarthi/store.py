@@ -49,11 +49,12 @@ def save_diagnosis(photo, language, result):
 
 def history(limit=50):
     with connect() as db:
-        rows = db.execute("SELECT d.*, e.id AS request_id, e.status AS request_status FROM diagnoses d "
+        rows = db.execute("SELECT d.*, e.id AS request_id, e.status AS request_status, e.reply AS expert_reply "
+                          "FROM diagnoses d "
                           "LEFT JOIN expert_requests e ON e.diagnosis_id = d.id ORDER BY d.time DESC LIMIT ?",
                           (limit,)).fetchall()
     return [{**{k: r[k] for k in ("id", "time", "language", "label", "status", "confidence", "request_id",
-                                    "request_status")}, "result": json.loads(r["result"])} for r in rows]
+                                    "request_status", "expert_reply")}, "result": json.loads(r["result"])} for r in rows]
 
 
 def get_diagnosis(number):

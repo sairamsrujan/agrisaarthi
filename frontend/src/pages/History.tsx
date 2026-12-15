@@ -4,10 +4,10 @@ import { useLang } from "../i18n";
 import { Card, PageTitle, Spinner, StatusBadge } from "../components/ui";
 
 export default function HistoryPage() {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [items, setItems] = useState<HistoryItem[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  useEffect(() => { api.history().then(setItems).catch(() => setItems([])); }, []);
+  useEffect(() => { api.history(lang).then(setItems).catch(() => setItems([])); }, [lang]);
 
   return (
     <>
@@ -22,11 +22,17 @@ export default function HistoryPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2"><StatusBadge status={d.status} />
                       {d.request_status && <span className="text-xs text-muted">{d.request_status === "answered" ? t("answered") : t("waiting")}</span>}</div>
-                    <div className="mt-1 truncate font-semibold">{d.result.name ?? plainLabel(d.label)}</div>
+                    <div className="mt-1 truncate font-semibold">{d.name ?? plainLabel(d.label)}</div>
                     <div className="text-sm text-muted">{Math.round(d.confidence * 100)}% · {new Date(d.time).toLocaleString()}</div>
                   </div>
                 </Card>
               </button>
+              {open === d.id && d.expert_reply && (
+                <div className="mx-3 mt-2 rounded-xl bg-leaf-tint px-4 py-3 text-sm">
+                  <div className="font-semibold text-leaf-dark">{t("answered")}</div>
+                  <p className="mt-1 whitespace-pre-line">{d.expert_reply}</p>
+                </div>
+              )}
               {open === d.id && d.result.advice && (
                 <ol className="mx-3 mt-2 list-decimal pl-5 text-sm">{d.result.advice.steps.map((s, i) => <li key={i} className="mb-1">{s}</li>)}</ol>
               )}

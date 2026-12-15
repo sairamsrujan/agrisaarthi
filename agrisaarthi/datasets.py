@@ -17,6 +17,7 @@ import subprocess
 import tarfile
 import zipfile
 from collections import Counter, defaultdict
+from multiprocessing import Pool
 from pathlib import Path
 
 import imagehash
@@ -270,10 +271,19 @@ SOURCES = {"plantvillage": plantvillage, "plantdoc": plantdoc, "plantwild": plan
 
 # ---------------------------------------------------------------- duplicates and splits
 
-def merge_near_duplicates(rows, max_distance=6):
+def phash(file):
+    return int(str(imagehash.phash(Image.open(OUT / file))), 16)
+
+
+def merge_near_duplicates(rows, max_distance=4):
     """Perceptual hash of every photo (64 bits). Photos whose hashes differ in at most max_distance bits are
-    near-duplicates and get one group; so do photos of the same leaf. Every photo is compared with every other."""
-    hashes = np.array([int(str(imagehash.phash(Image.open(OUT / r["file"]))), 16) for r in rows], dtype=np.uint64)
+    near-duplicates and get one group; so do photos of the same leaf. Every photo is compared with every other.
+
+    Why 4: measured on these photos (2026-12-15), at 6 the plain lab background made different crops look alike,
+    and chains of such matches dropped 3,400 good PlantVillage photos. At 4 the largest cluster has 8 photos,
+    and the matches across labels are real copies (the same web photo in PlantDoc and PlantWild)."""
+    with Pool() as pool:  # all CPU cores
+        hashes = np.array(pool.map(phash, [r["file"] for r in rows], chunksize=200), dtype=np.uint64)
     parent = list(range(len(rows)))
 
     def find(i):

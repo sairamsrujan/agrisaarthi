@@ -192,4 +192,6 @@ def test_history_and_expert_desk(temp_store):
     assert client.get("/api/expert", params={"status": "waiting"}).json()[0]["id"] == number
     assert client.post(f"/api/expert/{number}/reply", json={"reply": "Looks healthy."}).json() == {"ok": True}
     assert client.get("/api/expert").json()[0]["reply"] == "Looks healthy."
+    item = client.get("/api/history", params={"language": "te"}).json()[0]
+    assert item["expert_reply"] == "Looks healthy." and item["name"] == advisor.disease_name("Tomato___healthy", "te")
     assert client.post("/api/expert", json={"diagnosis_id": "nope"}).status_code == 404
