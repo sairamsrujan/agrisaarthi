@@ -31,15 +31,18 @@ Four layers, as in the Stage-1 report:
 
 ## Run it
 
-On a new computer, first: `uv venv --python 3.11 .venv && source .venv/bin/activate && uv pip install -r requirements.txt`
+- **Windows:** double-click `start_windows.bat`. It needs Python 3.11 (python.org, tick "Add python.exe to PATH").
+- **Mac:** `bash start_mac.sh`
 
-```bash
-source .venv/bin/activate
-cd frontend && npm install && npm run build && cd ..   # once, and after changing the web app
-python -m agrisaarthi.app
-```
+The first start installs everything (10-15 minutes, needs internet) and builds the knowledge search; later starts
+take seconds. The browser opens http://localhost:8010 by itself. Copy your `.env` (API keys) next to the scripts for
+AI-written advice; without it the app gives the ready-made advice.
 
-Open http://localhost:8010. To open it on a phone on the same Wi-Fi, add `--phone` and visit
+The scripts need the built web app (`frontend/dist`). The ready-to-run zip already has it
+(`bash tools/make_zip.sh` makes `release/AgriSaarthi.zip`); from a git clone, build it once with Node.js:
+`cd frontend && npm install && npm run build`.
+
+To open it on a phone on the same Wi-Fi, start it with `python -m agrisaarthi.app --phone` and visit
 `http://<your-computer's-IP>:8010`. If another program already uses port 8010, change `port` in `config.yaml`.
 
 ### API keys (optional, recommended)
@@ -69,6 +72,9 @@ at most 448 px and writes `data/manifest.csv` (one line per photo: file, source,
 PLDD-UP and the Peru set are on Mendeley Data, which asks "are you human" before a download, so download
 `EB.zip`, `Healthy.zip`, `LB.zip` from https://data.mendeley.com/datasets/3j4nfkvp2n/1 into `data/raw/pldd_up/`
 and `dataset.zip` from https://data.mendeley.com/datasets/kh8xjh2zyh/1 into `data/raw/peru/` by hand first.
+A zip that the browser has already unzipped (a folder with the same name) works too.
+Many PLDD-UP photos are padded with black bars; they are cut off, because only this potato source has them and the
+model could learn "black bars = potato".
 
 **No leaks between training and testing:**
 - Photos of one leaf (PlantVillage leaf IDs and camera numbers) share a group, and a group is never split.

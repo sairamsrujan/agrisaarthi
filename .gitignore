@@ -9,3 +9,4 @@ models/last.pt
 test_photos/
 models/runs/
 models/pilot/
+release/

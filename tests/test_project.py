@@ -10,7 +10,7 @@ from PIL import Image
 
 from agrisaarthi import advisor, app as web, diagnose as web_diagnose, rag, store, weather
 from agrisaarthi.config import CONFIG, path
-from agrisaarthi.datasets import assign_splits, unseen_crop
+from agrisaarthi.datasets import assign_splits, trim_black_bars, unseen_crop
 from agrisaarthi.diagnose import check_confidence, estimate_severity
 from agrisaarthi.model import ARCHS, build_model
 
@@ -57,6 +57,14 @@ def test_unseen_crops_are_found_in_every_source():
     assert not unseen_crop("plantwild/tomato_leaf__orange_light.jpg")  # only the class part of the name counts
 
 
+def test_black_bars_are_trimmed_and_normal_photos_are_not():
+    padded = Image.new("RGB", (400, 400), (0, 0, 0))
+    padded.paste(Image.new("RGB", (400, 250), (70, 140, 60)), (0, 75))
+    assert trim_black_bars(padded).size == (400, 250)
+    normal = Image.new("RGB", (400, 300), (70, 140, 60))
+    assert trim_black_bars(normal).size == (400, 300)
+
+
 def test_adding_a_dataset_does_not_move_other_photos():
     def rows_of(groups):
         return [{"file": f"{g}.jpg", "source": "x", "domain": "field", "label": "Tomato___healthy", "group": g, "split": ""}
@@ -81,7 +89,8 @@ def test_multi_source_dataset_has_no_leaks():
         splits[r["group"]].add(r["split"])
     assert all(len(s) == 1 for s in splits.values())
     assert not [r["file"] for r in rows if r["split"] in ("train", "val") and unseen_crop(r["file"])]
-    assert {r["split"] for r in rows if r["source"] == "plantwild"} == {"train", "val", "test"}
+    assert {"train", "val", "test"} <= {r["split"] for r in rows if r["source"] == "plantwild"}  # the authors' split
+    assert {r["split"] for r in rows if r["source"] == "peru"} == {"heldout"}  # never trained on
 
 
 # ---- confidence gate ----

@@ -13,6 +13,7 @@ API
 """
 import base64
 import io
+from contextlib import asynccontextmanager
 import json
 import sys
 import threading
@@ -24,7 +25,7 @@ from fastapi.responses import FileResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-from . import qa, store
+from . import qa, rag, store
 from .advisor import LANGUAGES, disease_name, get_advice
 from .config import CONFIG, ROOT, path
 from .diagnose import OTHER, diagnose, trained_model
@@ -32,7 +33,18 @@ from .weather import get_weather
 
 MAX_BYTES = 10 * 1024 * 1024
 WEB = ROOT / "frontend/dist"
-app = FastAPI(title="AgriSaarthi")
+
+
+@asynccontextmanager
+async def prepare(app):
+    """On a new computer the knowledge search is built once, on the first start (about a minute)."""
+    if not rag.ready():
+        print("Building the knowledge base for the first time...", flush=True)
+        print(f"Stored {rag.build()} chunks", flush=True)
+    yield
+
+
+app = FastAPI(title="AgriSaarthi", lifespan=prepare)
 one_at_a_time = threading.Lock()  # Grad-CAM must not run twice at the same moment
 
 

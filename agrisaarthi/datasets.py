@@ -69,22 +69,53 @@ def download(url, target):
 
 
 def mendeley_files(dataset_id, folder):
-    """The zip files of a Mendeley Data dataset, in data/raw/<folder>/.
+    """The zip files of a Mendeley Data dataset, in data/raw/<folder>/, or the folders they were unzipped into.
 
     Mendeley protects its file downloads with a "are you human" check, which a program must not get past.
     So a person downloads the files once in a browser and saves them in that folder; this finds them there.
+    Safari (and Windows' "Extract all") may unzip a download: a folder with the zip's name works too.
     """
     listing = subprocess.run(["curl", "-sSf", f"https://data.mendeley.com/public-api/datasets/{dataset_id}"],
                              check=True, capture_output=True, text=True).stdout
     names = [f["filename"] for f in json.loads(listing)["files"]]
-    missing = [n for n in names if not (RAW / folder / n).exists()]
+    found, missing = [], []
+    for n in names:
+        zipped, unzipped = RAW / folder / n, RAW / folder / Path(n).stem
+        found.append(zipped if zipped.exists() else unzipped)
+        if not (zipped.exists() or unzipped.is_dir()):
+            missing.append(n)
     if missing:
         raise RuntimeError(f"open https://data.mendeley.com/datasets/{dataset_id}/1 in a browser, download "
                            f"{', '.join(missing)} and save them in data/raw/{folder}/")
-    return [RAW / folder / n for n in names]
+    return found
 
 
-def save(image_file, source, name):
+def photos_in(archive):
+    """(path inside, file) for every photo in a zip file or in the folder it was unzipped into."""
+    if archive.is_dir():
+        for f in sorted(archive.rglob("*")):
+            if is_image(f):
+                yield f.relative_to(archive.parent).as_posix(), f
+    else:
+        with zipfile.ZipFile(archive) as z:
+            for member in sorted(z.namelist()):
+                if is_image(Path(member)):
+                    yield member, io.BytesIO(z.read(member))
+
+
+def trim_black_bars(image):
+    """Cut off black bars around a photo. PLDD-UP pads many photos to a square with black; only that potato
+    source has them, so the model could learn "black bars = potato" instead of the disease."""
+    grey = np.asarray(image.convert("L"), dtype=float)
+    rows, cols = np.nonzero(grey.mean(axis=1) > 12)[0], np.nonzero(grey.mean(axis=0) > 12)[0]
+    if len(rows) == 0 or len(cols) == 0:
+        return image
+    box = (cols[0], rows[0], cols[-1] + 1, rows[-1] + 1)
+    kept = (box[2] - box[0]) * (box[3] - box[1]) / (image.width * image.height)
+    return image.crop(box) if kept > 0.3 else image
+
+
+def save(image_file, source, name, trim=False):
     """Resize one photo and store it as data/images/<source>/<name>.jpg. Returns the stored path or None."""
     target = OUT / source / (re.sub(r"[^A-Za-z0-9_.-]+", "_", name) + ".jpg")
     if target.exists():
@@ -93,6 +124,8 @@ def save(image_file, source, name):
         image = ImageOps.exif_transpose(Image.open(image_file)).convert("RGB")
     except Exception:
         return None  # broken or unreadable file
+    if trim:
+        image = trim_black_bars(image)
     image.thumbnail((SIZE, SIZE))
     target.parent.mkdir(parents=True, exist_ok=True)
     image.save(target, quality=90)
@@ -213,14 +246,11 @@ def pldd_up():
     labels = {"EB": "Potato___Early_blight", "LB": "Potato___Late_blight", "Healthy": "Potato___healthy"}
     rows = []
     for archive in mendeley_files("3j4nfkvp2n", "pldd_up"):
-        name = archive.name
-        label = labels[Path(name).stem]
-        with zipfile.ZipFile(archive) as z:
-            for member in z.namelist():
-                if is_image(Path(member)):
-                    stored = save(io.BytesIO(z.read(member)), "pldd_up", f"{Path(name).stem}__{Path(member).stem}")
-                    if stored:
-                        rows.append(row(stored, "pldd_up", "field", label, Path(member).stem))
+        kind = Path(archive.name).stem          # EB, Healthy or LB
+        for inside, photo in photos_in(archive):
+            stored = save(photo, "pldd_up", f"{kind}__{Path(inside).stem}", trim=True)
+            if stored:
+                rows.append(row(stored, "pldd_up", "field", labels[kind], f"{kind}/{Path(inside).stem}"))
     return rows
 
 
@@ -254,14 +284,15 @@ def peru_potato():
     """484 potato field photos from Cajamarca, Peru (CC BY 4.0). Never trained on: a fully unseen source."""
     rows = []
     for archive in mendeley_files("kh8xjh2zyh", "peru"):
-        with zipfile.ZipFile(archive) as z:
-            for member in z.namelist():
-                low = member.lower()
-                label = "Potato___Late_blight" if "blight" in low else "Potato___healthy" if "health" in low else None
-                if label and is_image(Path(member)):
-                    stored = save(io.BytesIO(z.read(member)), "peru", Path(member).stem)
-                    if stored:
-                        rows.append(row(stored, "peru", "field", label, Path(member).stem, "heldout"))
+        for inside, photo in photos_in(archive):      # folders "Health" and "Phytophthora" (late blight)
+            low = inside.lower()
+            label = "Potato___Late_blight" if ("phytophthora" in low or "blight" in low) else \
+                "Potato___healthy" if "health" in low else None
+            if label:
+                kind = label.split("___")[1]
+                stored = save(photo, "peru", f"{kind}__{Path(inside).stem}")
+                if stored:
+                    rows.append(row(stored, "peru", "field", label, f"{kind}/{Path(inside).stem}", "heldout"))
     return rows
 
 

@@ -55,6 +55,11 @@ def read_chunks():
             }
 
 
+def ready():
+    """True once the knowledge base has been stored (python -m agrisaarthi.rag, or the app's first start)."""
+    return "knowledge" in [c.name for c in database().list_collections()]
+
+
 def build():
     chunks = list(read_chunks())
     if "knowledge" in [c.name for c in database().list_collections()]:

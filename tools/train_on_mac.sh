@@ -1,7 +1,8 @@
 #!/bin/bash
 # Train and evaluate every model on this MacBook, one after another (about 27 hours on an M4 MacBook Air).
 #
-#   bash tools/train_on_mac.sh            (needs data/manifest.csv from: python -m agrisaarthi.datasets)
+#   bash tools/train_on_mac.sh                  all models (needs data/manifest.csv from: python -m agrisaarthi.datasets)
+#   bash tools/train_on_mac.sh convnext_tiny    one model only
 #
 # Every model gets the same photos and the same budget (config.yaml: 12 epochs of 24,000 photos), so the
 # comparison is fair. The main model is the candidate with the best VALIDATION score; the test photos are only
@@ -16,6 +17,14 @@ OUT=models/runs
 
 train() { caffeinate -is $PY -u -m agrisaarthi.train --out $OUT --resume "$@"; }
 evaluate() { $PY -m agrisaarthi.evaluate $OUT/$1.pt; }
+
+# Only one model, for example:  bash tools/train_on_mac.sh convnext_tiny   (about 5 hours)
+if [ -n "$1" ]; then
+  train --arch "$1"
+  evaluate "$1"
+  $PY -m agrisaarthi.evaluate compare
+  exit 0
+fi
 
 # 1. Three candidates: ConvNeXt-Tiny, DINOv2-Small and EfficientNet-B3 (the Stage-1 report's model)
 for arch in convnext_tiny dinov2_small efficientnet_b3; do

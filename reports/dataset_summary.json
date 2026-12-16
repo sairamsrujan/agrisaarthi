@@ -1,11 +1,11 @@
 {
  "by_label": {
-  "Other___not_supported": 28439,
+  "Other___not_supported": 28438,
   "Pepper,_bell___Bacterial_spot": 1122,
   "Pepper,_bell___healthy": 1537,
-  "Potato___Early_blight": 1263,
-  "Potato___Late_blight": 1282,
-  "Potato___healthy": 379,
+  "Potato___Early_blight": 5886,
+  "Potato___Late_blight": 7541,
+  "Potato___healthy": 5122,
   "Tomato___Bacterial_spot": 2399,
   "Tomato___Early_blight": 1352,
   "Tomato___Late_blight": 2242,
@@ -15,31 +15,37 @@
   "Tomato___Target_Spot": 1400,
   "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 5555,
   "Tomato___Tomato_mosaic_virus": 562,
-  "Tomato___healthy": 2013
+  "Tomato___healthy": 2012
  },
  "by_source_split": {
   "imagenette/test": 406,
   "imagenette/train": 2295,
   "imagenette/val": 298,
+  "peru/heldout": 484,
   "plantdoc/test": 817,
   "plantdoc/train": 1396,
   "plantdoc/val": 197,
   "plantvillage/test": 6216,
   "plantvillage/train": 20559,
   "plantvillage/val": 2608,
-  "plantwild/test": 5930,
+  "plantwild/heldout": 1,
+  "plantwild/test": 5929,
   "plantwild/train": 10208,
   "plantwild/val": 1480,
-  "tomato_village/test": 314,
-  "tomato_village/train": 1584,
+  "pldd_up/test": 2284,
+  "pldd_up/train": 11346,
+  "pldd_up/val": 1511,
+  "tomato_village/test": 313,
+  "tomato_village/train": 1583,
   "tomato_village/val": 198
  },
  "by_split": {
-  "test": 13683,
-  "train": 36042,
-  "val": 4781
+  "heldout": 485,
+  "test": 15965,
+  "train": 47387,
+  "val": 6292
  },
- "dropped_conflicting_duplicates": 790,
+ "dropped_conflicting_duplicates": 1170,
  "dropped_not_a_leaf": 583,
- "photos": 54506
+ "photos": 70129
 }

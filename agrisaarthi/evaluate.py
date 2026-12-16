@@ -263,7 +263,7 @@ def main():
         "field_all": lambda r: r["domain"] == "field" and r["label"] != OTHER and r["split"] == "test",
         **{f"field_{s}": (lambda s: lambda r: r["source"] == s and r["label"] != OTHER and r["split"] == "test")(s)
            for s in sorted({r["source"] for r in test if r["domain"] == "field"})},
-        "unseen_source_peru": lambda r: r["split"] == "heldout",
+        "unseen_source_peru": lambda r: r["source"] == "peru",   # "heldout" may also hold a near-copy from elsewhere
     }
     results = {"checkpoint": checkpoint, "arch": saved.get("arch"), "epochs": saved.get("epoch"),
                "validation": saved.get("val"), "temperature": round(temperature, 4),
