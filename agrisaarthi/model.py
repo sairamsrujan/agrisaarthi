@@ -94,3 +94,18 @@ def load_trained_model(device="cpu", checkpoint=CONFIG["model"]["checkpoint"]):
     extras = {"temperature": saved.get("temperature", 1.0), "threshold": saved.get("threshold"), "arch": arch,
               "size": ARCHS[arch]["size"]}
     return model.to(device).eval(), saved["classes"], extras
+
+
+def publish(source, target):
+    """Copy a trained checkpoint for the app with its weights in 16-bit numbers: half the size (ConvNeXt-Tiny
+    111 -> 56 MB, under GitHub's 100 MB limit). Loading turns them back into 32-bit numbers."""
+    saved = torch.load(path(source), map_location="cpu", weights_only=True)
+    saved["model"] = {k: v.half() if v.is_floating_point() else v for k, v in saved["model"].items()}
+    torch.save(saved, path(target))
+
+
+if __name__ == "__main__":
+    import sys
+
+    if sys.argv[1:2] == ["publish"]:   # python -m agrisaarthi.model publish models/runs/convnext_tiny.pt models/convnext_tiny.pt
+        publish(sys.argv[2], sys.argv[3])
