@@ -110,10 +110,12 @@ const abstract = "Deep-learning models for crop disease recognition report near-
   `safety checks. The model is trained on ${data ? num(data.photos) : "70,129"} photographs from seven public sources, ` +
   "assembled with a leakage-free protocol that groups near-duplicates across sources and holds out six crops and one " +
   "complete field source for testing. " + (main
-    ? `On field test photographs the model reaches ${pct(S.field_all.accuracy)} accuracy (${pct(S.field_all.macro_f1)} macro-F1) ` +
-      `and ${pct(S.lab.accuracy)} on laboratory photographs; ${pct(main.not_supported.unseen_crops_refused_share)} of photographs ` +
-      `of crops never seen in training are refused, and on a field source never used for training it reaches ` +
-      `${pct(S.unseen_source_peru ? S.unseen_source_peru.accuracy : null)} accuracy. `
+    ? `The model reaches ${pct(S.lab.accuracy)} accuracy on laboratory photographs and ${pct(S.field_all.accuracy)} ` +
+      `(${pct(S.field_all.macro_f1)} macro-F1) on field photographs from four sources, ranging from ` +
+      `${pct(Math.min(S.field_plantdoc.accuracy, S.field_plantwild.accuracy))} on web photographs to ${pct(S.field_pldd_up.accuracy)} ` +
+      `on farm photographs; ${pct(S.field_all.accuracy_when_answered)} of the field photographs it answers are correct. ` +
+      `It refuses ${pct(main.not_supported.unseen_crops_refused_share)} of photographs of crops never seen in training, and on a ` +
+      `field source never used for training it reaches ${pct(S.unseen_source_peru ? S.unseen_source_peru.accuracy : null)} accuracy. `
     : `${P("main results")} `) +
   (qa ? `The question-answering module refuses all ${qa.unanswerable} unanswerable test questions, and ` +
     `${pct(qa.llm_answers_grounded_share)} of its answer lines are grounded in the cited guidance.` : "");
@@ -207,8 +209,21 @@ const results = [
   para(main ? `The gate threshold is ${main.threshold} after temperature scaling with T = ${main.temperature}. ` +
     `${pct(main.not_supported.refused_share)} of ${num(main.not_supported.photos)} unsupported test photographs are refused ` +
     `(AUROC ${main.not_supported.auroc_other_vs_known}), including ${pct(main.not_supported.unseen_crops_refused_share)} of ` +
-    `photographs of crops never seen in training. Calibration error on field photographs falls from ` +
-    `${S.field_all.ece_before_calibration} to ${S.field_all.ece} (ECE).` : P("rejection and calibration results")),
+    `photographs of crops never seen in training. Temperature scaling lowers the calibration error (ECE) on laboratory ` +
+    `photographs from ${S.lab.ece_before_calibration} to ${S.lab.ece}; on field photographs it ` +
+    (S.field_all.ece < S.field_all.ece_before_calibration ? `falls from ${S.field_all.ece_before_calibration} to ${S.field_all.ece}.`
+      : `moves from ${S.field_all.ece_before_calibration} to ${S.field_all.ece}: a single temperature fitted on all validation ` +
+        "photographs sharpens the label-smoothed scores, which suits laboratory photographs better than field photographs. " +
+        "The gate threshold is chosen on calibrated field validation photographs directly, so its error control does not " +
+        "rely on the field ECE.") : P("rejection and calibration results")),
+  para(main ? `Field accuracy differs strongly by source: PLDD-UP, ${num(S.field_pldd_up.photos)} of the ${num(S.field_all.photos)} ` +
+    `field test photographs, reaches ${pct(S.field_pldd_up.accuracy)}, while the web sources PlantDoc and PlantWild reach ` +
+    `${pct(S.field_plantdoc.accuracy)} and ${pct(S.field_plantwild.accuracy)}; macro-F1 is therefore the fairer summary. ` +
+    (S.field_all.mistakes_right_condition_wrong_crop != null ? `${pct(S.field_all.mistakes_right_condition_wrong_crop)} of the field ` +
+      "mistakes name the right condition on the wrong crop; early and late blight each have the same cause on tomato and " +
+      "potato, so such mistakes change the advice little. " : "") +
+    `On the never-seen Peru source the gate answers ${pct(S.unseen_source_peru.answered_share)} of photographs with ` +
+    `${pct(S.unseen_source_peru.accuracy_when_answered)} accuracy, short of the 95% reached where the threshold was tuned.` : P("error analysis")),
   ...figure(`reports/${MAIN}/risk_coverage.png`, "Fig. 1. Risk-coverage curves on laboratory and field test photographs; dots mark the gate threshold."),
   ...figure(`reports/${MAIN}/reliability_field.png`, "Fig. 2. Reliability on field test photographs before and after temperature scaling."),
   para(offline ? `The 8-bit offline model is ${offline.int8.megabytes} MB (full precision ${offline.full_precision.megabytes} MB) ` +
@@ -220,7 +235,10 @@ const results = [
 ];
 
 const discussion = [
-  para("Two classes have almost no public field photographs (spider mites: one; target spot: none), so field accuracy " +
+  para("The gate bounds the error only on sources like those it was tuned on: on a new region and camera (Peru) more " +
+    "answers are wrong than the 5% target. Healthy laboratory leaves of some unseen crops (soybean, citrus) are often " +
+    "accepted as healthy leaves of a supported crop, probably because on a plain background such leaves carry few cues that set them apart. " +
+    "Two classes have almost no public field photographs (spider mites: one; target spot: none), so field accuracy " +
     "for them cannot be measured. Severity is a colour-based estimate. The Telugu and Hindi texts and the advice require " +
     "review by fluent speakers and agricultural experts before deployment, and free language-model services may change; " +
     "pre-written advice remains as a fallback."),

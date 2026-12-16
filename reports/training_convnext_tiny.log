@@ -1,0 +1,122 @@
+convnext_tiny: device=mps size=224 train=47387 val=6292 per_epoch=24000 epochs=12
+epoch 1/12 loss=1.2465 lab=0.8961 field=0.5494 other=0.9162 accuracy=0.8504 score=0.7872 minutes=39.1
+epoch 2/12 loss=0.7093 lab=0.9641 field=0.6376 other=0.9578 accuracy=0.9180 score=0.8532 minutes=38.3
+epoch 3/12 loss=0.5999 lab=0.9782 field=0.6334 other=0.9674 accuracy=0.9317 score=0.8597 minutes=41.7
+epoch 4/12 loss=0.5582 lab=0.9771 field=0.6565 other=0.9716 accuracy=0.9377 score=0.8684 minutes=40.1
+epoch 5/12 loss=0.5167 lab=0.9783 field=0.6520 other=0.9735 accuracy=0.9412 score=0.8679 minutes=32.6
+epoch 6/12 loss=0.4833 lab=0.9794 field=0.6610 other=0.9746 accuracy=0.9441 score=0.8717 minutes=23.2
+epoch 7/12 loss=0.4514 lab=0.9811 field=0.6403 other=0.9778 accuracy=0.9488 score=0.8664 minutes=23.5
+epoch 8/12 loss=0.4328 lab=0.9875 field=0.6604 other=0.9785 accuracy=0.9533 score=0.8755 minutes=25.7
+epoch 9/12 loss=0.4105 lab=0.9881 field=0.6541 other=0.9819 accuracy=0.9550 score=0.8747 minutes=23.4
+epoch 10/12 loss=0.3998 lab=0.9875 field=0.6612 other=0.9846 accuracy=0.9576 score=0.8778 minutes=21.3
+epoch 11/12 loss=0.3928 lab=0.9865 field=0.6552 other=0.9865 accuracy=0.9584 score=0.8760 minutes=24.0
+epoch 12/12 loss=0.3896 lab=0.9861 field=0.6538 other=0.9867 accuracy=0.9576 score=0.8755 minutes=22.6
+best validation score 0.8778 saved to models/runs/convnext_tiny.pt
+{
+  "checkpoint": "models/runs/convnext_tiny.pt",
+  "arch": "convnext_tiny",
+  "epochs": 10,
+  "validation": {
+    "lab": 0.9875142900388986,
+    "field": 0.6611577919441496,
+    "other": 0.9846496106785317,
+    "accuracy": 0.9575651621106167,
+    "score": 0.87777389755386
+  },
+  "temperature": 0.8004,
+  "threshold": 0.7939,
+  "target_risk": 0.05,
+  "parameters_millions": 27.83,
+  "cpu_ms_per_photo": 199.4,
+  "image_size": 224,
+  "sets": {
+    "lab": {
+      "photos": 3449,
+      "accuracy": 0.9904,
+      "macro_f1": 0.9913,
+      "ece": 0.0108,
+      "nll": 0.0469,
+      "answered_share": 0.9922,
+      "accuracy_when_answered": 0.993,
+      "wrong_but_answered": 24,
+      "ece_before_calibration": 0.0457
+    },
+    "field_all": {
+      "photos": 2944,
+      "accuracy": 0.8811,
+      "macro_f1": 0.6497,
+      "ece": 0.0491,
+      "nll": 0.4466,
+      "answered_share": 0.8601,
+      "accuracy_when_answered": 0.9498,
+      "wrong_but_answered": 127,
+      "ece_before_calibration": 0.0356
+    },
+    "field_plantdoc": {
+      "photos": 163,
+      "accuracy": 0.589,
+      "macro_f1": 0.5412,
+      "ece": 0.244,
+      "nll": 1.9248,
+      "answered_share": 0.6564,
+      "accuracy_when_answered": 0.6916,
+      "wrong_but_answered": 33,
+      "ece_before_calibration": 0.1985
+    },
+    "field_plantwild": {
+      "photos": 438,
+      "accuracy": 0.5868,
+      "macro_f1": 0.6219,
+      "ece": 0.242,
+      "nll": 1.6165,
+      "answered_share": 0.5662,
+      "accuracy_when_answered": 0.7863,
+      "wrong_but_answered": 53,
+      "ece_before_calibration": 0.1862
+    },
+    "field_pldd_up": {
+      "photos": 2284,
+      "accuracy": 0.9593,
+      "macro_f1": 0.9577,
+      "ece": 0.0141,
+      "nll": 0.1175,
+      "answered_share": 0.933,
+      "accuracy_when_answered": 0.9808,
+      "wrong_but_answered": 41,
+      "ece_before_calibration": 0.0467
+    },
+    "field_tomato_village": {
+      "photos": 59,
+      "accuracy": 0.8475,
+      "macro_f1": 0.8081,
+      "ece": 0.0692,
+      "nll": 0.4166,
+      "answered_share": 0.7797,
+      "accuracy_when_answered": 1.0,
+      "wrong_but_answered": 0,
+      "ece_before_calibration": 0.0859
+    },
+    "unseen_source_peru": {
+      "photos": 484,
+      "accuracy": 0.5269,
+      "macro_f1": 0.57,
+      "ece": 0.2772,
+      "nll": 1.4322,
+      "answered_share": 0.5393,
+      "accuracy_when_answered": 0.728,
+      "wrong_but_answered": 71,
+      "ece_before_calibration": 0.2104
+    }
+  },
+  "not_supported": {
+    "photos": 9572,
+    "refused_share": 0.9462,
+    "unseen_crops_refused_share": 0.9124,
+    "auroc_other_vs_known": 0.9843,
+    "known_photos_wrongly_refused_share": 0.0962
+  }
+}
+| Model | Epochs | Validation score | Params (M) | CPU ms/photo | Lab acc. | Field acc. | Field macro-F1 | Unseen source acc. | Field ECE | Not-supported refused | Unseen crops refused | AUROC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **ConvNeXt-Tiny (chosen)** | 10 | 0.878 | 27.83 | 199.4 | 99.0% | 88.1% | 65.0% | 52.7% | 0.049 | 94.6% | 91.2% | 0.984 |
+convnext_tiny

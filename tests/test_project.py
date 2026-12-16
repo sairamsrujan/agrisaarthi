@@ -57,6 +57,18 @@ def test_unseen_crops_are_found_in_every_source():
     assert not unseen_crop("plantwild/tomato_leaf__orange_light.jpg")  # only the class part of the name counts
 
 
+def test_unseen_crops_are_reported_per_crop_and_photo_type():
+    from agrisaarthi.evaluate import unseen_by_crop
+    test = [{"file": "plantvillage/Soybean___healthy__a.jpg", "domain": "lab"},
+            {"file": "plantdoc/Soyabean_leaf__b.jpg", "domain": "field"},          # another spelling, same crop
+            {"file": "plantwild/citrus_canker__c.jpg", "domain": "field"},
+            {"file": "plantvillage/Orange___Haunglongbing__d.jpg", "domain": "lab"}]  # orange counts as citrus
+    refused = lambda idx: np.array([i % 2 == 0 for i in idx])  # noqa: E731  photos 0 and 2 refused
+    assert unseen_by_crop(test, [0, 1, 2, 3], refused) == {
+        "citrus (field)": {"photos": 1, "refused_share": 1.0}, "citrus (lab)": {"photos": 1, "refused_share": 0.0},
+        "soybean (field)": {"photos": 1, "refused_share": 0.0}, "soybean (lab)": {"photos": 1, "refused_share": 1.0}}
+
+
 def test_black_bars_are_trimmed_and_normal_photos_are_not():
     padded = Image.new("RGB", (400, 400), (0, 0, 0))
     padded.paste(Image.new("RGB", (400, 250), (70, 140, 60)), (0, 75))

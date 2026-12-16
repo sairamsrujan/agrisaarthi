@@ -1,0 +1,14 @@
+{
+  "full_precision": {
+    "megabytes": 111.4,
+    "lab_accuracy": 0.9904,
+    "field_accuracy": 0.8811,
+    "not_supported_accuracy": 0.9045
+  },
+  "int8": {
+    "megabytes": 28.8,
+    "lab_accuracy": 0.9904,
+    "field_accuracy": 0.8808,
+    "not_supported_accuracy": 0.9039
+  }
+}

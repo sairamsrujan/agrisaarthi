@@ -16,8 +16,8 @@ data:
   seed: 42
 
 model:                     # each model's photo size is in agrisaarthi/model.py (ARCHS)
-  checkpoint: models/efficientnet_b3.pt           # the model the app uses
-  onnx: models/efficientnet_b3_int8.onnx          # the small offline copy of it
+  checkpoint: models/convnext_tiny.pt             # the model the app uses (chosen in reports/comparison.md)
+  onnx: models/convnext_tiny_int8.onnx            # the small offline copy of it
   dropout: 0.3
 
 train:

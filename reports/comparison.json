@@ -1,0 +1,19 @@
+[
+  {
+    "model": "convnext_tiny",
+    "title": "ConvNeXt-Tiny",
+    "epochs": 10,
+    "validation_score": 0.87777389755386,
+    "parameters_millions": 27.83,
+    "cpu_ms_per_photo": 192.5,
+    "lab_accuracy": 0.9904,
+    "field_accuracy": 0.8811,
+    "field_macro_f1": 0.6497,
+    "unseen_source_accuracy": 0.5269,
+    "field_ece": 0.0491,
+    "not_supported_refused": 0.9462,
+    "unseen_crops_refused": 0.9124,
+    "auroc": 0.9843,
+    "chosen": true
+  }
+]

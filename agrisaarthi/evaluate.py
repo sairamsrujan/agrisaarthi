@@ -1,6 +1,6 @@
 """Step 3: measure a trained model on photos it never saw, and calibrate it.
 
-  python -m agrisaarthi.evaluate models/efficientnet_b3.pt
+  python -m agrisaarthi.evaluate models/runs/convnext_tiny.pt
   python -m agrisaarthi.evaluate compare        one table of all evaluated models (reports/comparison.md)
 
 1. Temperature scaling on the validation photos, so "90% sure" means right about 90% of the time.
@@ -14,6 +14,7 @@ Results and figures go to reports/<model name>/.
 import json
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 import matplotlib
@@ -23,7 +24,7 @@ from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
 from torch.utils.data import DataLoader
 
 from .config import CONFIG, path
-from .datasets import CLASSES, OTHER, unseen_crop
+from .datasets import CLASSES, OTHER, UNSEEN_CROPS, unseen_crop
 from .model import eval_transform, get_device, load_trained_model
 from .train import Photos, read_manifest
 
@@ -168,15 +169,18 @@ def draw_risk_coverage(curves, threshold, file):
 
 @torch.no_grad()
 def cpu_speed(model, size):
-    """Milliseconds for one photo on the CPU (a phone or a laptop without a GPU has only this)."""
+    """Milliseconds for one photo on the CPU (a phone or a laptop without a GPU has only this). The median of 30
+    runs after a warm-up, because a laptop's speed changes with its temperature and other programs."""
     model = model.to("cpu").eval()
     photo = torch.randn(1, 3, size, size)
-    for _ in range(3):
+    for _ in range(5):
         model(photo)
-    began = time.perf_counter()
-    for _ in range(20):
+    times = []
+    for _ in range(30):
+        began = time.perf_counter()
         model(photo)
-    return round((time.perf_counter() - began) / 20 * 1000, 1)
+        times.append(time.perf_counter() - began)
+    return round(float(np.median(times)) * 1000, 1)
 
 
 TITLES = {"convnext_tiny": "ConvNeXt-Tiny", "dinov2_small": "DINOv2-Small", "efficientnet_b3": "EfficientNet-B3",
@@ -233,6 +237,18 @@ def compare():
     return chosen
 
 
+def unseen_by_crop(test, unseen, refused):
+    """Refused share for each held-out crop, lab and field photos apart: 'soybean (lab)': 0.44."""
+    same = {"soyabean": "soybean", "zucchini": "squash", "orange": "citrus"}
+    groups = {}
+    for i in unseen:
+        kind = Path(test[i]["file"]).name.split("__")[0].lower()
+        crop = next(word for word in UNSEEN_CROPS if word in kind)
+        groups.setdefault(f"{same.get(crop, crop)} ({test[i]['domain']})", []).append(i)
+    return {name: {"photos": len(idx), "refused_share": round(float(refused(np.array(idx)).mean()), 4)}
+            for name, idx in sorted(groups.items())}
+
+
 def main():
     if sys.argv[1:] == ["compare"]:
         print(compare())  # last line: the chosen model, read by tools/train_on_mac.sh
@@ -241,6 +257,9 @@ def main():
     device = get_device()
     model, classes, extras = load_trained_model(device, checkpoint)
     assert classes == CLASSES, "model classes differ from the dataset's"
+    # Timed first: after minutes of GPU work the same laptop measured almost 3 times slower.
+    speed = cpu_speed(model, extras["size"])
+    model.to(device)
     reports = path("reports") / Path(checkpoint).stem
     reports.mkdir(parents=True, exist_ok=True)
 
@@ -269,12 +288,19 @@ def main():
                "validation": saved.get("val"), "temperature": round(temperature, 4),
                "threshold": round(threshold, 4), "target_risk": CONFIG["gate"]["target_risk"],
                "parameters_millions": round(sum(p.numel() for p in model.parameters()) / 1e6, 2),
-               "cpu_ms_per_photo": cpu_speed(model, extras["size"]), "image_size": extras["size"], "sets": {}}
+               "cpu_ms_per_photo": speed, "image_size": extras["size"], "sets": {}}
     for name, keep in sets.items():
         idx = np.array([i for i, r in enumerate(test) if keep(r)], dtype=int)
         if len(idx):
             results["sets"][name] = measure(prob[idx], truth[idx], threshold)
             results["sets"][name]["ece_before_calibration"] = round(ece(before[idx], truth[idx]), 4)
+    # Some field mistakes keep the condition but name the wrong crop (late blight of potato called late blight of
+    # tomato). Early and late blight have the same cause on both crops, so the advice barely changes. How often?
+    condition = lambda c: CLASSES[c].split("___")[-1].lower()  # noqa: E731
+    wrong = [i for i, r in enumerate(test) if sets["field_all"](r) and prob[i].argmax() != truth[i]]
+    if wrong:
+        results["sets"]["field_all"]["mistakes_right_condition_wrong_crop"] = round(
+            sum(condition(prob[i].argmax()) == condition(truth[i]) for i in wrong) / len(wrong), 4)
 
     # The 16th answer: are photos that are not one of our 15 refused? (other crops, unseen crops, non-plants)
     other = np.array([i for i, r in enumerate(test) if r["label"] == OTHER])
@@ -291,6 +317,9 @@ def main():
         "auroc_other_vs_known": round(float(roc_auc_score(
             np.r_[np.ones(len(other)), np.zeros(len(known))], np.r_[strange[other], strange[known]])), 4),
         "known_photos_wrongly_refused_share": round(float(refused(known).mean()), 4),
+        "unseen_crops_refused_by_crop": unseen_by_crop(test, unseen, refused),
+        "unseen_crops_accepted_as": dict(Counter(CLASSES[prob[i].argmax()] for i in unseen
+                                                 if not refused(np.array([i]))[0]).most_common(3)),
     }
     (reports / "metrics.json").write_text(json.dumps(results, indent=2))
 

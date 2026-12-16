@@ -56,7 +56,12 @@ export default function ReportPage() {
             </tbody>
           </table>
         ) : <p className="mt-3 text-sm text-muted">This model has not been evaluated yet.</p>}
-        {other && <p className="mt-4 text-sm">Not supported: {other.photos} photos, {pct(other.refused_share)} refused; unseen crops {pct(other.unseen_crops_refused_share)} refused; AUROC {other.auroc_other_vs_known}.</p>}
+        {sets.field_all && sets.field_pldd_up && (
+          <p className="mt-4 text-sm text-muted">
+            PLDD-UP is {sets.field_pldd_up.photos} of the {sets.field_all.photos} field test photos, so "All field photos" leans on it. PlantDoc and PlantWild are the harder field sets.
+          </p>
+        )}
+        {other && <p className="mt-2 text-sm">Not supported: {other.photos} photos, {pct(other.refused_share)} refused; unseen crops {pct(other.unseen_crops_refused_share)} refused; AUROC {other.auroc_other_vs_known}.</p>}
       </Card>
 
       {test && (
@@ -70,14 +75,14 @@ export default function ReportPage() {
       {r.comparison?.length > 0 && (
         <Card className="mt-5 overflow-x-auto">
           <h2 className="font-serif text-xl font-semibold">Model comparison</h2>
-          <p className="mt-1 text-sm text-muted">Same test photos for every model. Comparison models were trained for 10 epochs, the main model for 20.</p>
+          <p className="mt-1 text-sm text-muted">Every model gets the same training budget and the same test photos. The main model (bold) has the best validation score; test photos are only used to report results.</p>
           <table className="mt-4 w-full min-w-[760px] text-sm">
             <thead className="text-left text-muted"><tr className="border-b border-line">
               {["Model", "Params (M)", "CPU ms/photo", "Lab", "Field", "Unseen source", "Field ECE", "Not supported refused", "AUROC"].map((h) => <th key={h} className="py-2 pr-3 font-semibold">{h}</th>)}
             </tr></thead>
             <tbody className="tabular-nums">
               {r.comparison.map((m: Record<string, any>) => (
-                <tr key={m.model} className={`border-b border-line/70 ${m.model === "efficientnet_b3" ? "font-semibold" : ""}`}>
+                <tr key={m.model} className={`border-b border-line/70 ${m.chosen ? "font-semibold" : ""}`}>
                   <td className="py-2 pr-3">{m.title}</td><td className="pr-3">{m.parameters_millions ?? "–"}</td><td className="pr-3">{m.cpu_ms_per_photo ?? "–"}</td>
                   <td className="pr-3">{pct(m.lab_accuracy)}</td><td className="pr-3">{pct(m.field_accuracy)}</td><td className="pr-3">{pct(m.unseen_source_accuracy)}</td>
                   <td className="pr-3">{m.field_ece.toFixed(3)}</td><td className="pr-3">{pct(m.not_supported_refused)}</td><td>{m.auroc.toFixed(3)}</td>

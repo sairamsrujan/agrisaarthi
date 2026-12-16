@@ -98,6 +98,34 @@ const pilot = (() => {
   }
   return Object.entries(runs);
 })();
+const run = (() => {   // the main training run, one line per epoch
+  const file = R(`reports/training_${MAIN}.log`);
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, "utf8").split("\n").map((l) => l.match(
+    /^epoch (\d+)\/\d+ loss=([\d.]+) lab=([\d.]+) field=([\d.]+) other=([\d.]+) accuracy=[\d.]+ score=([\d.]+) minutes=([\d.]+)/))
+    .filter(Boolean);
+})();
+const bestEpoch = run.length ? run.reduce((a, m) => (Number(m[6]) > Number(a[6]) ? m : a)) : null;
+const runHours = run.reduce((a, m) => a + Number(m[7]), 0) / 60;
+const f3 = (x) => Number(x).toFixed(3);
+const pilotTimes = (() => {   // total minutes and epochs of each pilot run
+  const file = R("reports/pilot.log");
+  if (!fs.existsSync(file)) return {};
+  const t = {}; let name = null;
+  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+    const start = line.match(/^pilot_(\w+):/);
+    if (start) { name = start[1]; t[name] = { total: 0, epochs: 0 }; }
+    const ep = line.match(/^epoch \d+\/3 .*minutes=([\d.]+)/);
+    if (ep && name) { t[name].total += Number(ep[1]); t[name].epochs += 1; }
+  }
+  return t;
+})();
+const niceName = (label) => {   // "Pepper,_bell___healthy" -> "healthy capsicum"
+  const [crop, condition] = label.split("___");
+  const c = { "Pepper,_bell": "capsicum", Potato: "potato", Tomato: "tomato" }[crop] || crop.toLowerCase();
+  const d = condition.replace(/_/g, " ").replace(/^Tomato /, "").toLowerCase();
+  return d === "healthy" ? `healthy ${c}` : `${c} ${d}`;
+};
 const sourceRows = (() => {
   if (!data) return [];
   const names = { plantvillage: "PlantVillage (lab)", plantdoc: "PlantDoc (field, web)", plantwild: "PlantWild (field, web)",
@@ -182,8 +210,14 @@ const ch5 = [
     [30, 12, 12, 12, 17, 17]) : pending("pilot table"),
   caption("Table 5.2: Pilot comparison (validation photographs; the score is the mean of the three F1 values)"),
   body("ConvNeXt-Tiny reached the highest validation score and the highest field F1 and was selected as the main " +
-    "model. EfficientNet-B3, the model named in the Stage-I report, was close but trains about 30% slower on the " +
-    "available hardware. A full comparison of all three models with equal budgets is planned (Chapter 8)."),
+    "model. EfficientNet-B3, the model named in the Stage-I report, was close but " +
+    (pilot.length ? (() => {
+      const avg = (n) => { const r = pilotTimes[n]; return r ? r.total / r.epochs : null; };
+      const slower = avg("efficientnet_b3") && avg("convnext_tiny") ? Math.round((avg("efficientnet_b3") / avg("convnext_tiny") - 1) * 100) : null;
+      return slower != null ? `took ${slower}% longer per epoch on the available hardware` : "trains more slowly on the available hardware";
+    })() : "trains more slowly on the available hardware") +
+    ". It was stopped after 2 of its 3 pilot epochs to save time. A full comparison of all three models with equal " +
+    "budgets is planned (Chapter 8)."),
   sub("5.3.2 Training"),
   ...bullets([
     "ConvNeXt-Tiny pretrained on ImageNet-1k, input 224 × 224, new final layer with 16 outputs.",
@@ -195,6 +229,14 @@ const ch5 = [
       "and random erasing.",
     "An exponential moving average of the weights (decay 0.999) is the model that is validated and saved.",
   ]),
+  ...(run.length ? [
+    body(`The training run took ${runHours.toFixed(1)} hours on the MacBook Air. After every epoch the model was measured on ` +
+      `the validation photographs (Table 5.3); the weights with the best score, from epoch ${bestEpoch[1]}, are the saved model. ` +
+      "The laboratory and not-supported scores rise steadily to about 0.99, while the field score levels off near 0.66 after four epochs."),
+    table(["Epoch", "Training loss", "Lab F1", "Field F1", "Not-supported F1", "Score", "Minutes"],
+      run.map((m) => [m[1], f3(m[2]), f3(m[3]), f3(m[4]), f3(m[5]), f3(m[6]), m[7]]), [10, 16, 13, 13, 18, 14, 13]),
+    caption("Table 5.3: Validation macro-F1 after each epoch of the main training run (the score is their mean)"),
+  ] : [pending("training run table")]),
   section("5.4 Calibration and Confidence Gate"),
   body("Raw softmax scores of neural networks are usually over-confident. After training, a single temperature is fitted " +
     "on the validation photographs (temperature scaling), so that a confidence of 90% corresponds to being correct about " +
@@ -246,7 +288,7 @@ const ch5 = [
     ["POST /api/expert/{id}/reply", "The agronomist's reply"],
     ["GET /api/report", "Measured results of the model, the search and question answering"],
   ], [32, 68]),
-  caption("Table 5.3: Backend interface (FastAPI)"),
+  caption("Table 5.4: Backend interface (FastAPI)"),
   body("The web application has five pages, each available in Telugu, Hindi and English: Diagnose (camera or gallery, " +
     "result with confidence meter, heat-map slider, severity, advice steps with spoken output, weather and sources), " +
     "Ask (question answering with citations), History, Expert desk (agronomists answer uncertain cases) and Model " +
@@ -298,7 +340,12 @@ const ch6 = [
   section("6.5 End-to-End Testing"),
   body("The application was tested in a browser at laptop and phone sizes: diagnosis in Hindi with a field photograph " +
     "(uncertain result, expert request, expert reply visible in History), question answering in English and Telugu with " +
-    "citations, and the Model report page. The final end-to-end run with the trained model is reported in Chapter 7."),
+    "citations, and the Model report page."),
+  body("The final run used the trained ConvNeXt-Tiny model at phone size (375 × 812 pixels): a field photograph of tomato " +
+    "late blight in Telugu (99% confidence, heatmap, severity and advice citing the NIPHM IPM package), a strawberry leaf " +
+    "refused as not supported in English, an uncertain field photograph (40%) sent to the expert desk, a question answered " +
+    "with its source, History and the Model report page. The browser console and the server log showed no errors. A " +
+    "healthy soybean leaf, tried in Hindi, was wrongly accepted as a healthy capsicum leaf: a known limitation (Table 7.2)."),
 ];
 
 // ---------------------------------------------------------------- Chapter 7: Results
@@ -324,8 +371,26 @@ const ch7 = [
     `The area under the ROC curve for separating unsupported from supported photographs is ${main.not_supported.auroc_other_vs_known}. ` +
     `${pct(main.not_supported.known_photos_wrongly_refused_share)} of supported photographs were refused, which sends them to an expert ` +
     "rather than giving wrong advice.")] : [pending("rejection results")]),
+  ...(main?.not_supported?.unseen_crops_refused_by_crop ? [
+    table(["Crop never used in training (photo type)", "Photos", "Refused"],
+      Object.entries(main.not_supported.unseen_crops_refused_by_crop).map(([k, v]) => [k, num(v.photos), pct(v.refused_share)]),
+      [60, 20, 20]),
+    caption("Table 7.2: Refusal of crops never used in training, by crop"),
+    body("Field photographs of unseen crops are refused in most cases. The weak cases are laboratory photographs of " +
+      "soybean and citrus, probably because a healthy leaf on a plain background carries few cues that set it apart from a " +
+      "healthy leaf of a supported crop. " +
+      "The unseen-crop photographs that were let through were most often named " +
+      Object.entries(main.not_supported.unseen_crops_accepted_as || {}).map(([k, n]) => `${niceName(k)} (${n})`).join(", ") + "."),
+  ] : []),
   section("7.3 Calibration and Selective Prediction"),
-  ...(main ? [] : [pending("calibration figures")]),
+  ...(main ? [body(`The fitted temperature is ${main.temperature}. It lowers the expected calibration error (ECE) on laboratory ` +
+    `photographs from ${main.sets.lab.ece_before_calibration} to ${main.sets.lab.ece}. On field photographs the ECE is ` +
+    `${main.sets.field_all.ece_before_calibration} before and ${main.sets.field_all.ece} after scaling` +
+    (main.sets.field_all.ece < main.sets.field_all.ece_before_calibration ? "." : ": one temperature fitted on all validation " +
+      "photographs sharpens the label-smoothed scores, which suits laboratory photographs better than field photographs.") +
+    ` The threshold of ${main.threshold} is chosen on calibrated field validation photographs, so the gate controls the ` +
+    `error directly: ${pct(main.sets.field_all.answered_share)} of field test photographs are answered and ` +
+    `${pct(main.sets.field_all.accuracy_when_answered)} of the answers are correct (target 95%).`)] : [pending("calibration figures")]),
   ...figure(`reports/${MAIN}/reliability_field.png`, "Fig. 7.1: Reliability diagram on field test photographs before and after calibration", 4.2),
   ...figure(`reports/${MAIN}/risk_coverage.png`, "Fig. 7.2: Risk-coverage curves; dots mark the chosen threshold", 4.2),
   ...figure(`reports/${MAIN}/confusion_field.png`, "Fig. 7.3: Confusion matrix on field test photographs", 5.6),
@@ -334,7 +399,7 @@ const ch7 = [
   ...(offline ? [table(["Model file", "Size (MB)", "Lab accuracy", "Field accuracy", "Not supported"],
     Object.entries(offline).map(([k, v]) => [k === "int8" ? "8-bit (offline)" : "Full precision", v.megabytes,
       pct(v.lab_accuracy), pct(v.field_accuracy), pct(v.not_supported_accuracy)]), [30, 15, 18, 18, 19]),
-    caption("Table 7.2: Offline model compared with the full-precision model on the same test photographs")]
+    caption("Table 7.3: Offline model compared with the full-precision model on the same test photographs")]
     : [pending("offline model results")]),
   section("7.5 Knowledge Retrieval and Question Answering"),
   ...(rag && qa ? [
@@ -349,14 +414,37 @@ const ch7 = [
       [`AI answers citing the right file (${qa.llm_answers} answers)`, pct(qa.llm_answers_cite_right_file, 0)],
       ["Answer lines grounded in the cited chunks", pct(qa.llm_answers_grounded_share)],
     ], [72, 28]),
-    caption("Table 7.3: Retrieval and question-answering results"),
+    caption("Table 7.4: Retrieval and question-answering results"),
   ] : [pending("retrieval results")]),
   section("7.6 Comparison with the Stage-I Model"),
   body("The Stage-I model, trained on laboratory photographs and then on field photographs, reached 98.7% accuracy on " +
     "laboratory photographs but 55.1% on 254 PlantDoc field photographs, and it could not reject other crops: 41% of 230 " +
     "leaves of other crops received a confident wrong diagnosis. The rebuilt model is evaluated on a larger, cleaned and " +
     "leakage-free test set covering four field sources and an unseen source."),
-  ...(main ? [] : [pending("discussion of the new results")]),
+  ...(main ? [body(`On PlantDoc the rebuilt model reaches ${pct(main.sets.field_plantdoc?.accuracy)}, against 55.1% for the Stage-I model. ` +
+    "The two PlantDoc test sets differ (the new one is cleaned of copies and of photographs that are not leaves), so this " +
+    "comparison is only indicative. The clearer gain is in rejection: of the leaves of crops never seen in training, " +
+    `${pct(1 - main.not_supported.unseen_crops_refused_share)} now receive a diagnosis, against 41% for the Stage-I model.`)]
+    : [pending("discussion of the new results")]),
+  section("7.7 Error Analysis"),
+  ...(main ? bullets([
+    [b("Field sources differ. "), `PLDD-UP provides ${num(main.sets.field_pldd_up?.photos)} of the ${num(main.sets.field_all.photos)} ` +
+      `field test photographs and reaches ${pct(main.sets.field_pldd_up?.accuracy)}, so the accuracy over all field photographs ` +
+      `(${pct(main.sets.field_all.accuracy)}) leans on it. The web sources are harder: PlantDoc ${pct(main.sets.field_plantdoc?.accuracy)} ` +
+      `and PlantWild ${pct(main.sets.field_plantwild?.accuracy)}. Macro-F1 over all field photographs (${pct(main.sets.field_all.macro_f1)}) ` +
+      "weights every class equally and is the fairer single number."],
+    ...(main.sets.field_all.mistakes_right_condition_wrong_crop != null ? [[b("Right condition, wrong crop. "),
+      `${pct(main.sets.field_all.mistakes_right_condition_wrong_crop)} of the mistakes on field photographs name the right ` +
+      "condition on the wrong crop, for example late blight of potato named as late blight of tomato. Early and late blight " +
+      "each have the same cause on both crops (Alternaria solani and Phytophthora infestans), so such mistakes change the " +
+      "advice little. Most mistakes, however, confuse different conditions."]] : []),
+    [b("A source never seen. "), `On the Peru photographs accuracy falls to ${pct(main.sets.unseen_source_peru?.accuracy)}. ` +
+      `The gate answers ${pct(main.sets.unseen_source_peru?.answered_share)} of them, and ${pct(main.sets.unseen_source_peru?.accuracy_when_answered)} ` +
+      "of those answers are correct: better than without the gate, but far from the 95% reached on the sources the threshold " +
+      "was chosen on. A new region and camera remain the hardest case."],
+    [b("The gate works where it was tuned. "), `On all field photographs, ${pct(main.sets.field_all.answered_share)} are answered ` +
+      `and ${pct(main.sets.field_all.accuracy_when_answered)} of the answers are correct, close to the 95% target.`],
+  ]) : []),
 ];
 
 // ---------------------------------------------------------------- Chapter 8: Conclusion
@@ -374,6 +462,10 @@ const ch8 = [
     "Public field photographs of spider mites (one photograph) and target spot (none) do not exist in the sources used, " +
       "so field accuracy for these two classes cannot be measured.",
     "Severity is a colour-based estimate, not a measurement by an expert.",
+    "On a source never used in training (Peru) accuracy is much lower, and more answers are wrong than the 5% target " +
+      "chosen on the validation photographs (Section 7.7).",
+    "Healthy laboratory leaves of some crops never seen in training (soybean, citrus) are often accepted as healthy " +
+      "leaves of a supported crop (Table 7.2).",
     "The Telugu and Hindi texts and the advice require review by fluent speakers and an agricultural expert.",
     "Free language-model services may change or become unavailable; the pre-written advice remains as a fallback.",
   ]),

@@ -1,0 +1,160 @@
+{
+  "checkpoint": "models/runs/convnext_tiny.pt",
+  "arch": "convnext_tiny",
+  "epochs": 10,
+  "validation": {
+    "lab": 0.9875142900388986,
+    "field": 0.6611577919441496,
+    "other": 0.9846496106785317,
+    "accuracy": 0.9575651621106167,
+    "score": 0.87777389755386
+  },
+  "temperature": 0.8004,
+  "threshold": 0.7939,
+  "target_risk": 0.05,
+  "parameters_millions": 27.83,
+  "cpu_ms_per_photo": 192.5,
+  "image_size": 224,
+  "sets": {
+    "lab": {
+      "photos": 3449,
+      "accuracy": 0.9904,
+      "macro_f1": 0.9913,
+      "ece": 0.0108,
+      "nll": 0.0469,
+      "answered_share": 0.9922,
+      "accuracy_when_answered": 0.993,
+      "wrong_but_answered": 24,
+      "ece_before_calibration": 0.0457
+    },
+    "field_all": {
+      "photos": 2944,
+      "accuracy": 0.8811,
+      "macro_f1": 0.6497,
+      "ece": 0.0491,
+      "nll": 0.4466,
+      "answered_share": 0.8601,
+      "accuracy_when_answered": 0.9498,
+      "wrong_but_answered": 127,
+      "ece_before_calibration": 0.0356,
+      "mistakes_right_condition_wrong_crop": 0.0657
+    },
+    "field_plantdoc": {
+      "photos": 163,
+      "accuracy": 0.589,
+      "macro_f1": 0.5412,
+      "ece": 0.244,
+      "nll": 1.9248,
+      "answered_share": 0.6564,
+      "accuracy_when_answered": 0.6916,
+      "wrong_but_answered": 33,
+      "ece_before_calibration": 0.1985
+    },
+    "field_plantwild": {
+      "photos": 438,
+      "accuracy": 0.5868,
+      "macro_f1": 0.6219,
+      "ece": 0.242,
+      "nll": 1.6165,
+      "answered_share": 0.5662,
+      "accuracy_when_answered": 0.7863,
+      "wrong_but_answered": 53,
+      "ece_before_calibration": 0.1862
+    },
+    "field_pldd_up": {
+      "photos": 2284,
+      "accuracy": 0.9593,
+      "macro_f1": 0.9577,
+      "ece": 0.0141,
+      "nll": 0.1175,
+      "answered_share": 0.933,
+      "accuracy_when_answered": 0.9808,
+      "wrong_but_answered": 41,
+      "ece_before_calibration": 0.0467
+    },
+    "field_tomato_village": {
+      "photos": 59,
+      "accuracy": 0.8475,
+      "macro_f1": 0.8081,
+      "ece": 0.0692,
+      "nll": 0.4166,
+      "answered_share": 0.7797,
+      "accuracy_when_answered": 1.0,
+      "wrong_but_answered": 0,
+      "ece_before_calibration": 0.0859
+    },
+    "unseen_source_peru": {
+      "photos": 484,
+      "accuracy": 0.5269,
+      "macro_f1": 0.57,
+      "ece": 0.2772,
+      "nll": 1.4322,
+      "answered_share": 0.5393,
+      "accuracy_when_answered": 0.728,
+      "wrong_but_answered": 71,
+      "ece_before_calibration": 0.2104
+    }
+  },
+  "not_supported": {
+    "photos": 9572,
+    "refused_share": 0.9462,
+    "unseen_crops_refused_share": 0.9124,
+    "auroc_other_vs_known": 0.9843,
+    "known_photos_wrongly_refused_share": 0.0962,
+    "unseen_crops_refused_by_crop": {
+      "blueberry (field)": {
+        "photos": 513,
+        "refused_share": 0.9766
+      },
+      "blueberry (lab)": {
+        "photos": 297,
+        "refused_share": 0.899
+      },
+      "citrus (field)": {
+        "photos": 772,
+        "refused_share": 0.9728
+      },
+      "citrus (lab)": {
+        "photos": 300,
+        "refused_share": 0.58
+      },
+      "raspberry (field)": {
+        "photos": 299,
+        "refused_share": 0.9933
+      },
+      "raspberry (lab)": {
+        "photos": 258,
+        "refused_share": 1.0
+      },
+      "soybean (field)": {
+        "photos": 307,
+        "refused_share": 0.8632
+      },
+      "soybean (lab)": {
+        "photos": 294,
+        "refused_share": 0.4422
+      },
+      "squash (field)": {
+        "photos": 1000,
+        "refused_share": 0.974
+      },
+      "squash (lab)": {
+        "photos": 300,
+        "refused_share": 0.9233
+      },
+      "strawberry (field)": {
+        "photos": 468,
+        "refused_share": 0.9979
+      },
+      "strawberry (lab)": {
+        "photos": 600,
+        "refused_share": 0.955
+      }
+    },
+    "unseen_crops_accepted_as": {
+      "Pepper,_bell___healthy": 194,
+      "Potato___healthy": 110,
+      "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 46
+    }
+  }
+}
