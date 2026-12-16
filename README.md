@@ -47,7 +47,7 @@ The built web app (`frontend/dist`) is committed, so a clone runs without Node.j
 run `cd frontend && npm run build` and commit `frontend/dist` too.
 
 **The photos are not in git** (about 3 GB, and some sources allow research use only). The app runs without them;
-testing, measuring and training need them. They are two files on the private release `data-v1`
+testing, measuring and training need them. They are two files on the release `data-v1`
 (GitHub allows at most 2 GB per file), made by `python tools/pack_data.py release/data`. They hold `data/images`,
 `data/manifest.csv`, the base version's photos and lists, the finished full-precision models (`models/runs/*.pt`)
 and `test_photos/`. The first start unpacks them from the project folder or Downloads. After changing the data:

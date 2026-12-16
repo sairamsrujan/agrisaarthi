@@ -10,25 +10,20 @@ It knows **tomato, potato and capsicum**: 15 answers (12 diseases and 3 healthy)
 
 This repository has the app, the trained model it uses, the knowledge base, the measured results, the documents
 (report, paper, viva slides) and the scripts to test, measure and train again. The training and test photos
-(about 3 GB) are too big for git: they are two separate downloads (step 5), needed only to test, measure or train.
+(about 3 GB) are too big for git: they are two separate downloads (step 4), needed only to test, measure or train.
 
 ---
 
 ## 1. Run it on Windows
 
-**You need:** Windows 10 or 11, a GitHub account, internet for the first start, and about 12 GB of free disk space.
+**You need:** Windows 10 or 11, internet for the first start, and about 12 GB of free disk space.
 Nothing else: Python and every package are installed by the first start, inside the project folder.
 
-### Step 1: get access
-
-The repository is private. The owner adds your GitHub account; accept the invitation from the e-mail GitHub sends
-you (or at https://github.com/sairamsrujan/agrisaarthi/invitations).
-
-### Step 2: install Git (once)
+### Step 1: install Git (once)
 
 Download Git for Windows from https://git-scm.com/download/win and install it, keeping every default choice.
 
-### Step 3: get the project
+### Step 2: get the project
 
 Press the Windows key, type `cmd`, press Enter, and run:
 
@@ -36,10 +31,9 @@ Press the Windows key, type `cmd`, press Enter, and run:
 git clone https://github.com/sairamsrujan/agrisaarthi.git C:\AgriSaarthi
 ```
 
-The first time, a window asks you to sign in to GitHub: choose "Sign in with your browser".
 You get the folder `C:\AgriSaarthi`. A short place matters, because Windows refuses very long file paths.
 
-### Step 4: start, and put in your own API keys
+### Step 3: start, and put in your own API keys
 
 1. Open `C:\AgriSaarthi` and double-click **`start_windows.bat`**.
 2. The first start opens a file called **`.env`** in Notepad. The app uses free online AI models to write the advice
@@ -60,9 +54,9 @@ You get the folder `C:\AgriSaarthi`. A short place matters, because Windows refu
 4. The browser opens **http://localhost:8010**. If it says it cannot connect yet, wait a little and press **F5**.
 5. To stop AgriSaarthi, close the black window. After changing `.env`, start it again.
 
-### Step 5: the photos (only to test, measure or train)
+### Step 4: the photos (only to test, measure or train)
 
-1. Signed in to GitHub, open https://github.com/sairamsrujan/agrisaarthi/releases/tag/data-v1
+1. Open https://github.com/sairamsrujan/agrisaarthi/releases/tag/data-v1
 2. Download **`agrisaarthi_data_1.tar`** (1.9 GB) and **`agrisaarthi_data_2.tar`** (1.0 GB). Leave them in
    Downloads (or put them in `C:\AgriSaarthi`).
 3. Double-click `start_windows.bat` (or any of the scripts in section 3). It unpacks both by itself
@@ -104,10 +98,10 @@ The app has five pages (the menu at the top or bottom of the screen).
 
 The language buttons switch everything between English, తెలుగు (Telugu) and हिन्दी (Hindi).
 
-**Photos to try:** after step 5, `test_photos\` has photos the model never trained on, sorted by what they show
+**Photos to try:** after step 4, `test_photos\` has photos the model never trained on, sorted by what they show
 (lab photos, field photos, "not sure", "not supported", a region never seen, known mistakes).
 `test_photos\HOW_TO_TEST.txt` explains each folder, and the right answer is in each file name.
-`docs\Demo_Script_and_Checklist.md` is a 10-minute demo, step by step. Before step 5, any leaf photo from a
+`docs\Demo_Script_and_Checklist.md` is a 10-minute demo, step by step. Before step 4, any leaf photo from a
 phone or the internet works too.
 
 **On a phone on the same Wi-Fi:** open a command window in the folder (click the address bar of the
@@ -135,7 +129,7 @@ set PYTHONUTF8=1
 ## 3. Test, measure and train again
 
 Double-click these in the `C:\AgriSaarthi` folder. Each opens a black window; read it when it ends.
-They need the photos (step 5); if they are missing, the window says where to get them.
+They need the photos (step 4); if they are missing, the window says where to get them.
 
 | Script | What it does | Time on a laptop |
 |---|---|---|
@@ -235,8 +229,9 @@ near-copies across all sources are found with a perceptual hash and join one gro
 strawberry, citrus, raspberry, blueberry) and the whole Peru source are never trained on, to test "not
 supported" and new regions honestly. `test_windows.bat` checks this on the real manifest.
 
-**Please do not share these photos further or upload them anywhere:** PlantWild and Tomato-Village allow
-research use only. They are in the private downloads so the training can be repeated; never add them to git.
+**Licences:** the photos keep their sources' licences (table above). PlantWild (CC BY-NC-ND 4.0) and
+Tomato-Village allow research use only, so use the downloads for non-commercial research and credit the sources.
+They are release downloads, not part of git, so that the training can be repeated; never add them to git.
 
 Not included: the original downloads (18 GB, in the Mac's `data\raw\`). They are needed only to build the
 dataset from nothing (`python -m agrisaarthi.datasets`, see `README.md`); training and testing do not need them.
@@ -284,12 +279,12 @@ speakers and the advice by an agriculture expert before real use.
 | `config.yaml` | All settings: model, training, threshold, the AI services and their order |
 | `agrisaarthi\` | The Python code: backend, model, training, evaluation, advice, questions |
 | `frontend\` | The web app's code; `frontend\dist\` is the built app that the backend serves |
-| `models\` | `convnext_tiny.pt` (the app's model, 16-bit), `convnext_tiny_int8.onnx` (offline), the Stage-1 EfficientNet models, and after step 5 `runs\convnext_tiny.pt` (full precision, used by the measurements) |
-| `data\` | After step 5, the dataset (section 5); after you use the app, also your history (`agrisaarthi.db`) |
+| `models\` | `convnext_tiny.pt` (the app's model, 16-bit), `convnext_tiny_int8.onnx` (offline), the Stage-1 EfficientNet models, and after step 4 `runs\convnext_tiny.pt` (full precision, used by the measurements) |
+| `data\` | After step 4, the dataset (section 5); after you use the app, also your history (`agrisaarthi.db`) |
 | `knowledge_base\` | One guide per disease and per crop, with their sources, and the ready-made advice |
 | `reports\` | The measured results and charts of every model |
 | `docs\` | Stage-2 report, IEEE paper draft, viva slides, demo script, translation review sheet |
-| `test_photos\` | After step 5, demo photos the model never trained on |
+| `test_photos\` | After step 4, demo photos the model never trained on |
 | `tests\` | The automatic checks |
 | `tools\` | Helper scripts (Mac training, packing the photo downloads, report building) and `tools\windows\` (setup, uv, NVIDIA) |
 | `README.md` | The full technical description, with every measurement |
@@ -302,8 +297,7 @@ speakers and the advice by an agriculture expert before real use.
 | Problem | What to do |
 |---|---|
 | "Windows protected your PC" | More info > Run anyway. |
-| `git` is not recognized | Install Git (step 2), then open a new `cmd` window. |
-| "Repository not found" when cloning | Accept the invitation first (step 1), and sign in with the GitHub account that was invited. |
+| `git` is not recognized | Install Git (step 1), then open a new `cmd` window. |
 | "Installing failed" | Check the internet and start again; it retries from the beginning. Some office or college networks block downloads: try a phone hotspot. |
 | Errors about long file names | Move the folder to `C:\AgriSaarthi` and start again. |
 | "Unpacking the photos failed" | Free some disk space (10 GB) and start again. If a download was cut off, delete it and download it again. |
