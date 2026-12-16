@@ -4,6 +4,11 @@
 set -e
 cd "$(dirname "$0")"
 
+# The photo downloads (GitHub release data-v1, or inside the full zip), from this folder or Downloads, once
+for f in agrisaarthi_data_*.tar ~/Downloads/agrisaarthi_data_*.tar; do
+  if [ -f "$f" ]; then echo "Unpacking $f..."; tar -xf "$f" && rm "$f"; fi
+done
+
 if [ ! -x .venv/bin/python ]; then
   echo "Installing AgriSaarthi for the first time..."
   if command -v uv >/dev/null; then

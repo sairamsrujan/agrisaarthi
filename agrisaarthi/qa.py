@@ -268,7 +268,7 @@ def measure(answers=12, pause=4):
 
 def test(answers=12):
     results = measure(answers)
-    path("reports/qa_metrics.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
+    path("reports/qa_metrics.json").write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
     for key, value in results.items():
         if key != "examples":
             print(f"{key:40s} {value}")

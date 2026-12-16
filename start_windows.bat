@@ -1,38 +1,24 @@
 @echo off
 rem Start AgriSaarthi on Windows: double-click this file.
-rem The first start installs everything (about 15 minutes, needs internet); later starts take seconds.
+rem The first start installs everything (needs internet, 10-30 minutes); later starts take seconds.
+rem It works without the photo downloads; only testing, measuring and training need them.
 cd /d "%~dp0"
+call tools\windows\setup.bat
+if errorlevel 1 goto :end
 
-if not exist ".venv\Scripts\python.exe" (
-  echo Installing AgriSaarthi for the first time...
-  py -3.11 -m venv .venv || goto :nopython
-  ".venv\Scripts\python.exe" -m pip install --upgrade pip
-  ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto :failed
-)
+if exist "frontend\dist\index.html" goto :keys
+echo The built web app (frontend\dist) is missing. Get it again with: git pull   or install Node.js and run:
+echo   cd frontend  then  npm install  then  npm run build
+goto :end
 
-if not exist "frontend\dist\index.html" (
-  echo The web app is not built. Use the ready-to-run zip, or install Node.js and run:
-  echo   cd frontend  then  npm install  then  npm run build
-  pause
-  exit /b 1
-)
-
-if not exist ".env" echo No .env file: the app works with ready-made advice. Copy your .env here for AI advice.
-
+:keys
+echo.
+echo Starting AgriSaarthi. The browser opens http://localhost:8010 in about 20 seconds.
+echo If it cannot connect yet, wait a little and press F5. To stop AgriSaarthi, close this window.
+echo.
 rem Open the browser once the server has had time to start
 start "" cmd /c "timeout /t 20 /nobreak >nul & start http://localhost:8010"
-".venv\Scripts\python.exe" -m agrisaarthi.app
-pause
-exit /b 0
+"%PY%" -m agrisaarthi.app
 
-:nopython
-echo Python 3.11 is needed. Install it from https://www.python.org/downloads/release/python-3119/
-echo and tick "Add python.exe to PATH" during the installation. Then double-click this file again.
+:end
 pause
-exit /b 1
-
-:failed
-echo Installing the Python packages failed. Check the internet connection, then double-click this file again.
-rmdir /s /q .venv
-pause
-exit /b 1

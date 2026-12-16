@@ -31,16 +31,33 @@ Four layers, as in the Stage-1 report:
 
 ## Run it
 
-- **Windows:** double-click `start_windows.bat`. It needs Python 3.11 (python.org, tick "Add python.exe to PATH").
+**New here, on Windows? Read [START_HERE.md](START_HERE.md)**: clone, start, use, test and train, step by step.
+
+- **Windows:** `git clone` this repository, then double-click `start_windows.bat`. Nothing else has to be installed:
+  the first start gets uv (`tools/windows/get_uv.ps1`, checked against its SHA-256), which installs Python 3.11 and
+  the exact package versions of the Mac (`requirements-windows.txt`), and it makes `.env` for the API keys.
+  `test_windows.bat`, `evaluate_windows.bat` and `train_windows.bat` run the checks, the measurements and the
+  training as on the Mac.
 - **Mac:** `bash start_mac.sh`
 
-The first start installs everything (10-15 minutes, needs internet) and builds the knowledge search; later starts
-take seconds. The browser opens http://localhost:8010 by itself. Copy your `.env` (API keys) next to the scripts for
-AI-written advice; without it the app gives the ready-made advice.
+The first start installs everything (10-30 minutes, needs internet) and builds the knowledge search; later starts
+take seconds. The browser opens http://localhost:8010 by itself.
 
-The scripts need the built web app (`frontend/dist`). The ready-to-run zip already has it
-(`bash tools/make_zip.sh` makes `release/AgriSaarthi.zip`); from a git clone, build it once with Node.js:
-`cd frontend && npm install && npm run build`.
+The built web app (`frontend/dist`) is committed, so a clone runs without Node.js. After changing `frontend/`,
+run `cd frontend && npm run build` and commit `frontend/dist` too.
+
+**The photos are not in git** (about 3 GB, and some sources allow research use only). The app runs without them;
+testing, measuring and training need them. They are two files on the private release `data-v1`
+(GitHub allows at most 2 GB per file), made by `python tools/pack_data.py release/data`. They hold `data/images`,
+`data/manifest.csv`, the base version's photos and lists, the finished full-precision models (`models/runs/*.pt`)
+and `test_photos/`. The first start unpacks them from the project folder or Downloads. After changing the data:
+
+```bash
+python tools/pack_data.py release/data
+gh release upload data-v1 release/data/*.tar --clobber
+```
+
+`bash tools/make_zip.sh` still makes a ready-to-run zip for a computer without git (`full` adds the photos).
 
 To open it on a phone on the same Wi-Fi, start it with `python -m agrisaarthi.app --phone` and visit
 `http://<your-computer's-IP>:8010`. If another program already uses port 8010, change `port` in `config.yaml`.

@@ -11,3 +11,4 @@ models/runs/
 models/pilot/
 release/
 tools/report/node_modules/
+tools/windows/uv.exe
